@@ -42,3 +42,34 @@ All payments go to one Stripe test account.
 Google sign-ins find or create a `User` row by verified email in the `jwt` callback, instead of using the Prisma adapter and its `Account`/`Session` tables.
 **Why:** With JWT sessions (#6) the adapter's tables would go mostly unused.
 **Safeguard:** Google login is refused for an email that already has a password account. Sign-up doesn't verify emails yet, so that account could have been created by someone else, who would keep access through the password (account pre-hijacking).
+
+## 9. Test-mode Stripe keys only
+
+Environment validation rejects any Stripe key that isn't `sk_test_…`.
+**Why:** This is a portfolio project. Refusing live keys means real money can never move by accident, whatever is configured.
+
+## 10. Emails after payment are sent after the webhook responds
+
+Receipt and "you got paid" emails go out with Next.js `after()`, and only for the event that actually marked the invoice paid.
+**Why:** Stripe expects a fast response and retries slow webhooks; a retry is a duplicate event, which sends nothing. The payment is already committed, so a failed email is logged and never undoes it.
+
+## 11. Login throttling is per email
+
+Five failed logins for an email within 15 minutes blocks further attempts for that email until the window passes, whether or not the account exists.
+**Why:** It stops password guessing without revealing which emails have accounts.
+**Trade-off:** Someone can lock a real user out for up to 15 minutes by guessing wrong. Per-IP limits were left out because serverless IPs and proxies make them unreliable to apply here.
+
+## 12. Manual payments are recorded on the invoice, not as a `Payment`
+
+"Mark as paid" sets the invoice to PAID with `paidAt`; the `Payment` table holds only Stripe charges.
+**Why:** No schema change, and `Payment` stays a faithful record of money that moved through Stripe. "Mark as unpaid" is refused once a card payment exists, so a real payment can't be erased.
+
+## 13. Migrations run as part of the Vercel build
+
+`npm run build` runs `prisma migrate deploy` first, but only when `VERCEL=1`.
+**Why:** The live database once went weeks without its tables because migrations relied on a manual dashboard setting. Now every deploy applies pending migrations, and a failed migration fails the build, so the previous deploy stays live.
+
+## 14. The live site is smoke-tested after every deploy
+
+A GitHub Actions workflow waits for each pushed commit to be live (the health check reports the deployed commit), then runs read-only checks against production, and repeats daily. The health check queries a real table, not `SELECT 1`.
+**Why:** CI tests the code against its own database, so it couldn't see a problem with the production database. These checks would have caught the missing tables on the first deploy.
