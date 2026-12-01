@@ -43,6 +43,9 @@ test("mark an overdue invoice paid by hand, then undo it", async ({ page }) => {
   await expect(status).toHaveText("Overdue");
   await page.getByRole("button", { name: "Mark as paid" }).click();
   await expect(status).toHaveText("Paid");
+  await expect(page.getByRole("region", { name: "Payments" })).toContainText(
+    "$640.00 marked as paid by you on",
+  );
   await expect(page.getByRole("button", { name: "Mark as paid" })).toHaveCount(
     0,
   );
@@ -57,4 +60,5 @@ test("mark an overdue invoice paid by hand, then undo it", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Mark as paid" }),
   ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Payments" })).toHaveCount(0);
 });

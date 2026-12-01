@@ -25,6 +25,9 @@ export default async function InvoicePage({
   const invoice = await getInvoice(userId, id);
   if (!invoice) notFound();
 
+  // Paid with no card payment on record: marked paid by hand.
+  const paidByHand = invoice.status === "PAID" && invoice.payments.length === 0;
+
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -109,7 +112,7 @@ export default async function InvoicePage({
         </section>
       )}
 
-      {invoice.payments.length > 0 && (
+      {(invoice.payments.length > 0 || paidByHand) && (
         <section aria-labelledby="payments" className="flex flex-col gap-2">
           <h2
             id="payments"
@@ -135,6 +138,14 @@ export default async function InvoicePage({
                 )}
               </li>
             ))}
+            {paidByHand && invoice.paidAt && (
+              <li>
+                <span className="font-medium tabular-nums">
+                  {formatCents(invoice.totalCents, invoice.currency)}
+                </span>{" "}
+                marked as paid by you on {formatTimestamp(invoice.paidAt)}
+              </li>
+            )}
           </ul>
         </section>
       )}
