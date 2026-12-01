@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { countInvoices, getClient } from "@/lib/clients";
+import { StatusBadge } from "@/components/status-badge";
+import {
+  getClient,
+  listClientInvoices,
+  summarizeClientInvoices,
+} from "@/lib/clients";
+import { formatDate } from "@/lib/dates";
+import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
 import { ConfirmButton } from "@/components/confirm-button";
 import { removeClient, restoreClient, updateClient } from "../actions";
@@ -18,8 +26,10 @@ export default async function EditClientPage({
   const client = await getClient(userId, id);
   if (!client) notFound();
 
-  const invoiceCount = await countInvoices(userId, client.id);
+  const invoices = await listClientInvoices(userId, client.id);
+  const invoiceCount = invoices.length;
   const canDelete = invoiceCount === 0;
+  const { owedCents, paidCents } = summarizeClientInvoices(invoices);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -46,6 +56,57 @@ export default async function EditClientPage({
         submitLabel="Save changes"
         cancelHref="/clients"
       />
+      <section
+        aria-labelledby="client-invoices"
+        className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="client-invoices" className="font-medium">
+            Invoices
+          </h2>
+          {invoiceCount > 0 && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Owes{" "}
+              <span className="font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
+                {formatCents(owedCents)}
+              </span>{" "}
+              · Paid{" "}
+              <span className="tabular-nums">{formatCents(paidCents)}</span>
+            </p>
+          )}
+        </div>
+        {invoiceCount === 0 ? (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No invoices for this client yet.
+          </p>
+        ) : (
+          <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+            {invoices.map((invoice) => (
+              <li key={invoice.id}>
+                <Link
+                  href={`/invoices/${invoice.id}`}
+                  className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-mono text-sm">
+                      {invoice.number}
+                    </span>
+                    <span className="block text-sm text-zinc-600 dark:text-zinc-400">
+                      Due {formatDate(invoice.dueDate)}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <StatusBadge status={invoice.status} />
+                    <span className="text-sm font-medium tabular-nums">
+                      {formatCents(invoice.totalCents, invoice.currency)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {!client.archivedAt && (
         <section className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
           <h2 className="font-medium">

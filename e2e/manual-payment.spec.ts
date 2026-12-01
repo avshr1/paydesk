@@ -39,8 +39,16 @@ test("mark an overdue invoice paid by hand, then undo it", async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
   const status = page.locator("main h1 + span");
 
+  const clientInvoices = () => page.getByRole("region", { name: "Invoices" });
+
   await page.goto(invoicePath);
   await expect(status).toHaveText("Overdue");
+
+  // The client's page shows what they owe.
+  await page.getByRole("link", { name: "Grace Hopper" }).click();
+  await expect(clientInvoices()).toContainText("Owes $640.00 · Paid $0.00");
+  await page.goto(invoicePath);
+
   await page.getByRole("button", { name: "Mark as paid" }).click();
   await expect(status).toHaveText("Paid");
   await expect(page.getByRole("region", { name: "Payments" })).toContainText(
@@ -52,6 +60,10 @@ test("mark an overdue invoice paid by hand, then undo it", async ({ page }) => {
 
   await page.goto("/dashboard");
   await expect(page.getByText("$640.00").first()).toBeVisible();
+
+  await page.goto(invoicePath);
+  await page.getByRole("link", { name: "Grace Hopper" }).click();
+  await expect(clientInvoices()).toContainText("Owes $0.00 · Paid $640.00");
 
   // Undo: it was past due, so it goes back to Overdue, not Sent.
   await page.goto(invoicePath);
