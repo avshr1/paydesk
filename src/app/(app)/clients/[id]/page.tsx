@@ -61,9 +61,19 @@ export default async function EditClientPage({
         className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="client-invoices" className="font-medium">
-            Invoices
-          </h2>
+          <div className="flex items-baseline gap-3">
+            <h2 id="client-invoices" className="font-medium">
+              Invoices
+            </h2>
+            {!client.archivedAt && (
+              <Link
+                href={`/invoices/new?client=${client.id}`}
+                className="text-sm font-medium underline"
+              >
+                New invoice
+              </Link>
+            )}
+          </div>
           {invoiceCount > 0 && (
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Owes{" "}

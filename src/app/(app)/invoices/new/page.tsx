@@ -10,9 +10,21 @@ export const metadata: Metadata = { title: "New invoice · Paydesk" };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export default async function NewInvoicePage() {
+export default async function NewInvoicePage({
+  searchParams,
+}: PageProps<"/invoices/new">) {
   const userId = await requireUserId();
-  const clients = await listClients(userId);
+  const [clients, { client: requested }] = await Promise.all([
+    listClients(userId),
+    searchParams,
+  ]);
+
+  // ?client=<id> preselects a client, but only one of this user's active
+  // clients: anything else is ignored rather than trusted.
+  const preselected =
+    clients.find((client) => client.id === requested)?.id ??
+    (clients.length === 1 ? clients[0]?.id : undefined) ??
+    "";
 
   if (clients.length === 0) {
     return (
@@ -36,7 +48,7 @@ export default async function NewInvoicePage() {
         action={createInvoice}
         clients={clients.map(({ id, name }) => ({ id, name }))}
         defaultValues={{
-          clientId: clients.length === 1 ? (clients[0]?.id ?? "") : "",
+          clientId: preselected,
           issueDate: toDateInputValue(today),
           dueDate: toDateInputValue(new Date(today.getTime() + 14 * DAY_MS)),
           taxRate: "0",
