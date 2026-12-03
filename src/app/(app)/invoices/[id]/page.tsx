@@ -11,7 +11,13 @@ import { isEditable } from "@/lib/invoice-status";
 import { getInvoice } from "@/lib/invoices";
 import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
-import { deleteInvoice, markPaid, markUnpaid, sendInvoice } from "../actions";
+import {
+  deleteInvoice,
+  duplicate,
+  markPaid,
+  markUnpaid,
+  sendInvoice,
+} from "../actions";
 import { SendInvoiceForm } from "./send-invoice-form";
 
 export const metadata: Metadata = { title: "Invoice · Paydesk" };
@@ -52,6 +58,18 @@ export default async function InvoicePage({
           >
             Download PDF
           </a>
+          {/* Repeat billing: copy into a new draft. Not for archived clients,
+              which can't be billed again until restored. */}
+          {!invoice.client.archivedAt && (
+            <form action={duplicate.bind(null, invoice.id)}>
+              <button
+                type="submit"
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              >
+                Duplicate
+              </button>
+            </form>
+          )}
           {isEditable(invoice.status) && (
             <>
               <Link

@@ -6,10 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { parseDateOnly } from "@/lib/dates";
-import {
-  generatePublicToken,
-  nextInvoiceNumber,
-} from "@/lib/invoice-identifiers";
+import { createDraftInvoice, duplicateInvoice } from "@/lib/draft-invoice";
 import { deliverInvoice } from "@/lib/invoice-delivery";
 import { isEditable } from "@/lib/invoice-status";
 import { markInvoicePaid, markInvoiceUnpaid } from "@/lib/manual-payment";
@@ -130,39 +127,14 @@ export async function createInvoice(
   const parsed = await parseInvoice(userId, readForm(formData));
   if (!parsed.ok) return parsed.state;
 
-  const { lineItems, ...data } = invoiceData(parsed.data);
-
-  // Two invoices created at the same moment could pick the same number; the
-  // unique (userId, number) constraint catches that, so try again.
-  let invoiceId: string | undefined;
-  for (let attempt = 0; attempt < 3 && !invoiceId; attempt++) {
-    const latest = await db.invoice.findFirst({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      select: { number: true },
-    });
-    try {
-      const invoice = await db.invoice.create({
-        data: {
-          ...data,
-          userId,
-          number: nextInvoiceNumber(latest?.number ?? null),
-          publicToken: generatePublicToken(),
-          lineItems: { create: lineItems },
-        },
-        select: { id: true },
-      });
-      invoiceId = invoice.id;
-    } catch (error) {
-      const isNumberTaken =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002";
-      if (!isNumberTaken) throw error;
-    }
-  }
-  if (!invoiceId) {
-    throw new Error("Could not assign an invoice number. Please try again.");
-  }
+  const invoiceId = await createDraftInvoice(userId, {
+    clientId: parsed.data.clientId,
+    issueDate: parseDateOnly(parsed.data.issueDate),
+    dueDate: parseDateOnly(parsed.data.dueDate),
+    notes: parsed.data.notes ?? null,
+    taxRateBps: parsed.data.taxRateBps,
+    lineItems: parsed.data.lineItems,
+  });
 
   revalidatePath("/invoices");
   redirect(`/invoices/${invoiceId}`);
@@ -269,4 +241,18 @@ export async function markUnpaid(invoiceId: string) {
   revalidatePath(`/invoices/${invoiceId}`);
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
+}
+
+// Repeat billing: copies an invoice into a new draft and opens it for edits.
+export async function duplicate(invoiceId: string) {
+  assertId(invoiceId);
+  const userId = await requireUserId();
+
+  const result = await duplicateInvoice(userId, invoiceId);
+  // The page hides the button for archived clients; treat a stray call as
+  // not found.
+  if (result.status !== "created") notFound();
+
+  revalidatePath("/invoices");
+  redirect(`/invoices/${result.invoiceId}/edit`);
 }
