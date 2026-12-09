@@ -27,12 +27,28 @@ export default async function InvoicesPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Invoices</h1>
-        <Link
-          href="/invoices/new"
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
-          New invoice
-        </Link>
+        <div className="flex items-center gap-3">
+          {invoices.length > 0 && (
+            // A plain link: it downloads a file. Exports what's shown.
+            <a
+              href={
+                status
+                  ? `/invoices/export?status=${status}`
+                  : "/invoices/export"
+              }
+              download
+              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            >
+              Export CSV
+            </a>
+          )}
+          <Link
+            href="/invoices/new"
+            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          >
+            New invoice
+          </Link>
+        </div>
       </div>
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
