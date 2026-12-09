@@ -31,6 +31,38 @@ async function waitForVersion() {
   throw new Error(`${EXPECT_VERSION} never went live (last seen: ${last})`);
 }
 
+// The free database tier sleeps when idle, and the first query after a quiet
+// night can take far longer than usual or briefly fail. Wake it first, with
+// a generous timeout, so the checks below test the app rather than the wake
+// up. A slow wake-up is reported as a warning; one that never succeeds fails.
+const SLOW_WAKE_MS = 5_000;
+
+async function wakeDatabase() {
+  const started = Date.now();
+  let last = "no response";
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url("/api/health"), {
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (res.ok) {
+        const ms = Date.now() - started;
+        if (ms > SLOW_WAKE_MS) {
+          // GitHub Actions shows this as a yellow warning on the run.
+          console.log(
+            `::warning::Database took ${(ms / 1000).toFixed(1)}s to respond after being idle (attempt ${attempt}).`,
+          );
+        }
+        return;
+      }
+      last = `HTTP ${res.status}`;
+    } catch (error) {
+      last = String(error);
+    }
+  }
+  throw new Error(`database never responded (last: ${last})`);
+}
+
 const unknownToken = randomBytes(32).toString("base64url");
 
 const checks = [
@@ -87,6 +119,12 @@ const checks = [
 if (EXPECT_VERSION) {
   console.log(`Waiting for ${EXPECT_VERSION} to be live at ${BASE_URL}…`);
   await waitForVersion();
+}
+try {
+  await wakeDatabase();
+} catch (error) {
+  console.log(`FAIL  ${error.message}`);
+  process.exit(1);
 }
 
 let failed = 0;
