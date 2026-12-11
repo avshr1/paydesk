@@ -1,26 +1,24 @@
 import type { NextRequest } from "next/server";
 import { auth } from "@/auth";
-import { InvoiceStatus } from "@/generated/prisma/enums";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { toDateInputValue } from "@/lib/dates";
+import { invoiceWhere, parseInvoiceFilters } from "@/lib/invoice-filters";
 
 const dollars = (cents: number) => cents / 100;
 
-function isStatus(value: string | null): value is InvoiceStatus {
-  return Object.values(InvoiceStatus).includes(value as InvoiceStatus);
-}
-
-// Every invoice as a CSV for accounting, optionally filtered by ?status=,
-// like the invoices page. Only the logged-in user's own invoices.
+// Invoices as a CSV for accounting, with the same filters as the invoices
+// page. Only the logged-in user's own invoices.
 export async function GET(request: NextRequest) {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return new Response("Not found", { status: 404 });
 
-  const status = request.nextUrl.searchParams.get("status");
+  const filters = parseInvoiceFilters(
+    Object.fromEntries(request.nextUrl.searchParams),
+  );
   const invoices = await db.invoice.findMany({
-    where: { userId, ...(isStatus(status) && { status }) },
+    where: invoiceWhere(userId, filters),
     orderBy: { issueDate: "asc" },
     include: { client: { select: { name: true, company: true, email: true } } },
   });

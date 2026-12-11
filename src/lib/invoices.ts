@@ -1,11 +1,11 @@
-import type { InvoiceStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { invoiceWhere, type InvoiceFilters } from "@/lib/invoice-filters";
 
 // Every query is scoped to the owner, like src/lib/clients.ts.
 
-export function listInvoices(userId: string, status?: InvoiceStatus) {
+export function listInvoices(userId: string, filters: InvoiceFilters = {}) {
   return db.invoice.findMany({
-    where: { userId, ...(status && { status }) },
+    where: invoiceWhere(userId, filters),
     orderBy: { createdAt: "desc" },
     include: { client: { select: { name: true } } },
   });

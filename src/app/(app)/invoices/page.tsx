@@ -3,25 +3,23 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/dates";
+import { filterHref, parseInvoiceFilters } from "@/lib/invoice-filters";
+import { formatStatus } from "@/lib/invoice-format";
 import { listInvoices } from "@/lib/invoices";
 import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Invoices · Paydesk" };
 
-const filters = [undefined, ...Object.values(InvoiceStatus)] as const;
-
-function isStatus(value: unknown): value is InvoiceStatus {
-  return Object.values(InvoiceStatus).includes(value as InvoiceStatus);
-}
+const statuses = [undefined, ...Object.values(InvoiceStatus)] as const;
 
 export default async function InvoicesPage({
   searchParams,
 }: PageProps<"/invoices">) {
-  const { status: param } = await searchParams;
-  const status = isStatus(param) ? param : undefined;
+  const filters = parseInvoiceFilters(await searchParams);
+  const { status } = filters;
   const userId = await requireUserId();
-  const invoices = await listInvoices(userId, status);
+  const invoices = await listInvoices(userId, filters);
 
   return (
     <div className="flex flex-col gap-6">
@@ -31,11 +29,7 @@ export default async function InvoicesPage({
           {invoices.length > 0 && (
             // A plain link: it downloads a file. Exports what's shown.
             <a
-              href={
-                status
-                  ? `/invoices/export?status=${status}`
-                  : "/invoices/export"
-              }
+              href={filterHref("/invoices/export", filters)}
               download
               className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
             >
@@ -52,12 +46,12 @@ export default async function InvoicesPage({
       </div>
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
-        {filters.map((filter) => {
-          const active = filter === status;
+        {statuses.map((option) => {
+          const active = option === status;
           return (
             <Link
-              key={filter ?? "ALL"}
-              href={filter ? `/invoices?status=${filter}` : "/invoices"}
+              key={option ?? "ALL"}
+              href={filterHref("/invoices", { ...filters, status: option })}
               aria-current={active ? "page" : undefined}
               className={`rounded-full px-3 py-1 text-sm ${
                 active
@@ -65,9 +59,7 @@ export default async function InvoicesPage({
                   : "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
               }`}
             >
-              {filter
-                ? filter.charAt(0) + filter.slice(1).toLowerCase()
-                : "All"}
+              {option ? formatStatus(option) : "All"}
             </Link>
           );
         })}
