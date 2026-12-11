@@ -9,5 +9,10 @@ export default auth((request) => {
 });
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/clients/:path*", "/invoices/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/clients/:path*",
+    "/invoices/:path*",
+    "/settings/:path*",
+  ],
 };

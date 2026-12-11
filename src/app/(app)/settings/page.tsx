@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getAccount } from "@/lib/account";
+import { requireUserId } from "@/lib/session";
+import { ProfileForm } from "./profile-form";
+
+export const metadata: Metadata = { title: "Settings · Paydesk" };
+
+export default async function SettingsPage() {
+  const account = await getAccount(await requireUserId());
+  if (!account) redirect("/login");
+
+  return (
+    <div className="flex max-w-md flex-col gap-8">
+      <h1 className="text-2xl font-semibold">Settings</h1>
+
+      <section aria-labelledby="profile" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id="profile" className="font-medium">
+            Profile
+          </h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your name appears on your invoices and emails. You log in as{" "}
+            {account.email}.
+          </p>
+        </div>
+        <ProfileForm name={account.name ?? ""} />
+      </section>
+    </div>
+  );
+}

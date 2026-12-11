@@ -6,8 +6,10 @@ const email = z
   .toLowerCase()
   .pipe(z.email("Enter a valid email address"));
 
+export const nameSchema = z.string().trim().min(1, "Name is required").max(100);
+
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100),
+  name: nameSchema,
   email,
   // bcrypt only uses the first 72 bytes of a password.
   password: z

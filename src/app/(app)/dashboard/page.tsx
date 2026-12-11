@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
-import { auth } from "@/auth";
+import { getAccount } from "@/lib/account";
 import {
   getDashboardSummary,
   getMonthlyRevenue,
@@ -39,13 +39,13 @@ const countLabel = (count: number) =>
 
 export default async function DashboardPage() {
   const userId = await requireUserId();
-  const [session, summary, recent, revenue] = await Promise.all([
-    auth(),
+  const [account, summary, recent, revenue] = await Promise.all([
+    getAccount(userId),
     getDashboardSummary(userId),
     listRecentInvoices(userId),
     getMonthlyRevenue(userId),
   ]);
-  const firstName = session?.user?.name?.split(" ")[0];
+  const firstName = account?.name?.split(" ")[0];
 
   return (
     <div className="flex flex-col gap-8">
