@@ -59,6 +59,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectNoViolations(page);
       await page.goto("/dashboard");
       await expectNoViolations(page);
+      await page.goto("/settings");
+      await expect(
+        page.getByRole("heading", { name: "Settings" }),
+      ).toBeVisible();
+      await expectNoViolations(page);
     });
   });
 }

@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { updateName } from "@/lib/account";
+import { changePassword, updateName } from "@/lib/account";
+import { WINDOW_MINUTES } from "@/lib/login-throttle";
 import { requireUserId } from "@/lib/session";
-import { profileSchema } from "@/lib/validation/account";
+import { changePasswordSchema, profileSchema } from "@/lib/validation/account";
 
 export type ProfileFormState = {
   saved?: boolean;
@@ -27,4 +28,41 @@ export async function saveProfile(
   await updateName(userId, parsed.data.name);
   revalidatePath("/", "layout");
   return { saved: true, values: parsed.data };
+}
+
+export type PasswordFormState = {
+  saved?: boolean;
+  errors?: Partial<
+    Record<"currentPassword" | "newPassword" | "confirmPassword", string[]>
+  >;
+};
+
+export async function savePassword(
+  _prev: PasswordFormState,
+  formData: FormData,
+): Promise<PasswordFormState> {
+  const userId = await requireUserId();
+
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: String(formData.get("currentPassword") ?? ""),
+    newPassword: String(formData.get("newPassword") ?? ""),
+    confirmPassword: String(formData.get("confirmPassword") ?? ""),
+  });
+  if (!parsed.success) {
+    return { errors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const result = await changePassword(
+    userId,
+    parsed.data.currentPassword,
+    parsed.data.newPassword,
+  );
+  if (result === "changed") return { saved: true };
+
+  const messages = {
+    wrong_password: "That's not your current password.",
+    throttled: `Too many failed attempts. Try again in ${WINDOW_MINUTES} minutes.`,
+    no_password: "This account logs in with Google and has no password.",
+  };
+  return { errors: { currentPassword: [messages[result]] } };
 }

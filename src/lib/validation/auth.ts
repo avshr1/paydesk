@@ -8,17 +8,19 @@ const email = z
 
 export const nameSchema = z.string().trim().min(1, "Name is required").max(100);
 
+// bcrypt only uses the first 72 bytes of a password.
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .refine(
+    (value) => new TextEncoder().encode(value).length <= 72,
+    "Password is too long",
+  );
+
 export const signUpSchema = z.object({
   name: nameSchema,
   email,
-  // bcrypt only uses the first 72 bytes of a password.
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .refine(
-      (value) => new TextEncoder().encode(value).length <= 72,
-      "Password is too long",
-    ),
+  password: passwordSchema,
 });
 
 export const logInSchema = z.object({

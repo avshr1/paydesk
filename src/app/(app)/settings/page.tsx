@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/account";
 import { requireUserId } from "@/lib/session";
+import { PasswordForm } from "./password-form";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Settings · Paydesk" };
@@ -25,6 +26,22 @@ export default async function SettingsPage() {
           </p>
         </div>
         <ProfileForm name={account.name ?? ""} />
+      </section>
+
+      <section
+        aria-labelledby="password"
+        className="flex flex-col gap-4 border-t border-zinc-200 pt-8 dark:border-zinc-800"
+      >
+        <h2 id="password" className="font-medium">
+          Password
+        </h2>
+        {account.hasPassword ? (
+          <PasswordForm />
+        ) : (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You log in with Google, so there&apos;s no password to change.
+          </p>
+        )}
       </section>
     </div>
   );
