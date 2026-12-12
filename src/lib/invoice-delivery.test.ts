@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   logCreate: vi.fn((args: unknown) => args),
+  logCount: vi.fn(),
   updateMany: vi.fn((args: unknown) => args),
   transaction: vi.fn(async (ops: unknown[]) => ops),
   sendEmail: vi.fn(),
@@ -11,13 +12,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   db: {
     invoice: { findFirst: mocks.findFirst, updateMany: mocks.updateMany },
-    emailLog: { create: mocks.logCreate },
+    emailLog: { create: mocks.logCreate, count: mocks.logCount },
     $transaction: mocks.transaction,
   },
 }));
 vi.mock("@/lib/email", () => ({ sendEmail: mocks.sendEmail }));
 
-const { deliverInvoice, publicInvoiceUrl } =
+const { deliverInvoice, publicInvoiceUrl, resendInvoice } =
   await import("@/lib/invoice-delivery");
 
 const draft = {
@@ -95,5 +96,78 @@ describe("deliverInvoice", () => {
       error: "This invoice has already been sent.",
     });
     expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("resendInvoice", () => {
+  const now = new Date("2026-12-12T12:00:00Z");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.findFirst.mockResolvedValue({
+      ...draft,
+      id: "inv_1",
+      status: "SENT",
+    });
+    mocks.logCount.mockResolvedValue(0);
+    mocks.sendEmail.mockResolvedValue({ ok: true, id: "email_2" });
+  });
+
+  it.each(["SENT", "OVERDUE"])(
+    "emails a %s invoice again without changing it",
+    async (status) => {
+      mocks.findFirst.mockResolvedValue({ ...draft, id: "inv_1", status });
+
+      expect(await resendInvoice("user_1", "inv_1", now)).toEqual({
+        status: "sent",
+      });
+      expect(mocks.sendEmail).toHaveBeenCalledOnce();
+      expect(mocks.logCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          invoiceId: "inv_1",
+          status: "SENT",
+          providerId: "email_2",
+        }),
+      });
+      expect(mocks.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["DRAFT", "PAID"])("refuses a %s invoice", async (status) => {
+    mocks.findFirst.mockResolvedValue({ ...draft, id: "inv_1", status });
+
+    expect(await resendInvoice("user_1", "inv_1", now)).toMatchObject({
+      status: "failed",
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("waits 5 minutes after the last successful email", async () => {
+    mocks.logCount.mockResolvedValue(1);
+
+    expect(await resendInvoice("user_1", "inv_1", now)).toMatchObject({
+      status: "failed",
+      error: expect.stringContaining("just emailed"),
+    });
+    expect(mocks.logCount).toHaveBeenCalledWith({
+      where: {
+        invoiceId: "inv_1",
+        status: "SENT",
+        createdAt: { gt: new Date("2026-12-12T11:55:00Z") },
+      },
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("logs a failure and reports why", async () => {
+    mocks.sendEmail.mockResolvedValue({ ok: false, error: "Service down" });
+
+    expect(await resendInvoice("user_1", "inv_1", now)).toEqual({
+      status: "failed",
+      error: "Service down",
+    });
+    expect(mocks.logCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ status: "FAILED" }),
+    });
   });
 });

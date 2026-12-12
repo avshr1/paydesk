@@ -4,7 +4,7 @@ import {
   InvoiceStatus,
 } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, type SendResult } from "@/lib/email";
 import { buildInvoiceEmail } from "@/lib/emails/invoice-email";
 import { env } from "@/lib/env";
 
@@ -17,27 +17,21 @@ export function publicInvoiceUrl(publicToken: string): string {
   return new URL(`/i/${publicToken}`, env.APP_URL).toString();
 }
 
-// Emails the client, then marks the invoice SENT. The order matters: if the
-// email fails, the invoice stays an editable draft and the user can retry.
-export async function deliverInvoice(
-  userId: string,
-  invoiceId: string,
-): Promise<DeliveryResult> {
-  const invoice = await db.invoice.findFirst({
+function findForEmail(userId: string, invoiceId: string) {
+  return db.invoice.findFirst({
     where: { id: invoiceId, userId },
     include: {
       client: { select: { name: true, email: true } },
       user: { select: { name: true, email: true } },
     },
   });
-  if (!invoice) return { status: "not_found" };
-  if (invoice.status !== InvoiceStatus.DRAFT) {
-    return { status: "failed", error: "This invoice has already been sent." };
-  }
+}
 
-  const to = invoice.client.email;
-  const result = await sendEmail({
-    to,
+type InvoiceForEmail = NonNullable<Awaited<ReturnType<typeof findForEmail>>>;
+
+function emailInvoice(invoice: InvoiceForEmail): Promise<SendResult> {
+  return sendEmail({
+    to: invoice.client.email,
     ...buildInvoiceEmail({
       invoiceNumber: invoice.number,
       senderName: invoice.user.name ?? invoice.user.email,
@@ -48,34 +42,88 @@ export async function deliverInvoice(
       link: publicInvoiceUrl(invoice.publicToken),
     }),
   });
+}
 
+function logEntry(invoice: InvoiceForEmail, result: SendResult) {
+  return {
+    invoiceId: invoice.id,
+    type: EmailType.INVOICE,
+    to: invoice.client.email,
+    ...(result.ok
+      ? { status: EmailStatus.SENT, providerId: result.id }
+      : { status: EmailStatus.FAILED, error: result.error }),
+  };
+}
+
+// Emails the client, then marks the invoice SENT. The order matters: if the
+// email fails, the invoice stays an editable draft and the user can retry.
+export async function deliverInvoice(
+  userId: string,
+  invoiceId: string,
+): Promise<DeliveryResult> {
+  const invoice = await findForEmail(userId, invoiceId);
+  if (!invoice) return { status: "not_found" };
+  if (invoice.status !== InvoiceStatus.DRAFT) {
+    return { status: "failed", error: "This invoice has already been sent." };
+  }
+
+  const result = await emailInvoice(invoice);
   if (!result.ok) {
-    await db.emailLog.create({
-      data: {
-        invoiceId,
-        type: EmailType.INVOICE,
-        to,
-        status: EmailStatus.FAILED,
-        error: result.error,
-      },
-    });
+    await db.emailLog.create({ data: logEntry(invoice, result) });
     return { status: "failed", error: result.error };
   }
 
   await db.$transaction([
-    db.emailLog.create({
-      data: {
-        invoiceId,
-        type: EmailType.INVOICE,
-        to,
-        status: EmailStatus.SENT,
-        providerId: result.id,
-      },
-    }),
+    db.emailLog.create({ data: logEntry(invoice, result) }),
     db.invoice.updateMany({
       where: { id: invoiceId, userId, status: InvoiceStatus.DRAFT },
       data: { status: InvoiceStatus.SENT, sentAt: new Date() },
     }),
   ]);
   return { status: "sent" };
+}
+
+export const RESEND_WAIT_MINUTES = 5;
+
+// Sends the same email again, for a client who lost it. The invoice itself
+// doesn't change: not its status, and not when it was first sent.
+export async function resendInvoice(
+  userId: string,
+  invoiceId: string,
+  now: Date = new Date(),
+): Promise<DeliveryResult> {
+  const invoice = await findForEmail(userId, invoiceId);
+  if (!invoice) return { status: "not_found" };
+  if (
+    invoice.status !== InvoiceStatus.SENT &&
+    invoice.status !== InvoiceStatus.OVERDUE
+  ) {
+    return {
+      status: "failed",
+      error: "Only unpaid, sent invoices can be resent.",
+    };
+  }
+
+  // Failed attempts don't count, so a failure can be retried right away.
+  const justSent = await db.emailLog.count({
+    where: {
+      invoiceId,
+      status: EmailStatus.SENT,
+      createdAt: {
+        gt: new Date(now.getTime() - RESEND_WAIT_MINUTES * 60 * 1000),
+      },
+    },
+  });
+  if (justSent > 0) {
+    return {
+      status: "failed",
+      error: `This invoice was just emailed. Wait ${RESEND_WAIT_MINUTES} minutes before sending it again.`,
+    };
+  }
+
+  const result = await emailInvoice(invoice);
+  await db.emailLog.create({ data: logEntry(invoice, result) });
+  return result.ok
+    ? { status: "sent" }
+    : { status: "failed", error: result.error };
 }

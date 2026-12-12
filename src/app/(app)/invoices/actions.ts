@@ -7,7 +7,7 @@ import { InvoiceStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { parseDateOnly } from "@/lib/dates";
 import { createDraftInvoice, duplicateInvoice } from "@/lib/draft-invoice";
-import { deliverInvoice } from "@/lib/invoice-delivery";
+import { deliverInvoice, resendInvoice } from "@/lib/invoice-delivery";
 import { isEditable } from "@/lib/invoice-status";
 import { markInvoicePaid, markInvoiceUnpaid } from "@/lib/manual-payment";
 import { calculateTotals } from "@/lib/money";
@@ -201,7 +201,7 @@ export async function deleteInvoice(invoiceId: string) {
   redirect("/invoices");
 }
 
-export type SendInvoiceState = { error?: string };
+export type SendInvoiceState = { error?: string; sent?: boolean };
 
 export async function sendInvoice(
   invoiceId: string,
@@ -255,4 +255,18 @@ export async function duplicate(invoiceId: string) {
 
   revalidatePath("/invoices");
   redirect(`/invoices/${result.invoiceId}/edit`);
+}
+
+// Emails a sent invoice again, for a client who lost it.
+export async function resendInvoiceEmail(
+  invoiceId: string,
+): Promise<SendInvoiceState> {
+  assertId(invoiceId);
+  const userId = await requireUserId();
+
+  const result = await resendInvoice(userId, invoiceId);
+  if (result.status === "not_found") notFound();
+
+  revalidatePath(`/invoices/${invoiceId}`); // shows the new email log entry
+  return result.status === "failed" ? { error: result.error } : { sent: true };
 }
