@@ -88,6 +88,18 @@ const checks = [
       );
     },
   ],
+  [
+    "pages can't be embedded by other sites",
+    async () => {
+      const { headers } = await get("/login");
+      return (
+        headers.get("x-frame-options") === "DENY" &&
+        (headers.get("content-security-policy") ?? "").includes(
+          "frame-ancestors 'none'",
+        )
+      );
+    },
+  ],
   // These query the database, so a 500 here means a broken schema.
   [
     "unknown invoice link returns 404",
