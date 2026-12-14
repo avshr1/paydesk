@@ -7,7 +7,10 @@ import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Settings · Paydesk" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: PageProps<"/settings">) {
+  const { password } = await searchParams;
   const account = await getAccount(await requireUserId());
   if (!account) redirect("/login");
 
@@ -36,7 +39,12 @@ export default async function SettingsPage() {
           Password
         </h2>
         {account.hasPassword ? (
-          <PasswordForm />
+          <>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Changing your password logs out your other devices.
+            </p>
+            <PasswordForm changed={password === "changed"} />
+          </>
         ) : (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             You log in with Google, so there&apos;s no password to change.

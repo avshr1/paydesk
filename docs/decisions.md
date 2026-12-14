@@ -73,3 +73,9 @@ Five failed logins for an email within 15 minutes blocks further attempts for th
 
 A GitHub Actions workflow waits for each pushed commit to be live (the health check reports the deployed commit), then runs read-only checks against production, and repeats daily. The health check queries a real table, not `SELECT 1`.
 **Why:** CI tests the code against its own database, so it couldn't see a problem with the production database. These checks would have caught the missing tables on the first deploy.
+
+## 15. Logins can be revoked with a session version
+
+Each login is stamped with the user's `sessionVersion`, and `getLoggedInUser` compares the two on every page, Server Action, and download. Changing a password raises the version, which logs out every other device.
+**Why:** With JWT sessions (#6) a login cookie would otherwise stay valid until it expired, even after a password change.
+**Trade-off:** One small database query per request, shared across a page load. The proxy still only reads the cookie, since it's just an early redirect.

@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
+import { signIn } from "@/auth";
 import { changePassword, updateName } from "@/lib/account";
 import { WINDOW_MINUTES } from "@/lib/login-throttle";
-import { requireUserId } from "@/lib/session";
+import { requireUser, requireUserId } from "@/lib/session";
 import { changePasswordSchema, profileSchema } from "@/lib/validation/account";
 
 export type ProfileFormState = {
@@ -31,7 +33,6 @@ export async function saveProfile(
 }
 
 export type PasswordFormState = {
-  saved?: boolean;
   errors?: Partial<
     Record<"currentPassword" | "newPassword" | "confirmPassword", string[]>
   >;
@@ -41,7 +42,7 @@ export async function savePassword(
   _prev: PasswordFormState,
   formData: FormData,
 ): Promise<PasswordFormState> {
-  const userId = await requireUserId();
+  const { id: userId, email } = await requireUser();
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: String(formData.get("currentPassword") ?? ""),
@@ -57,7 +58,17 @@ export async function savePassword(
     parsed.data.currentPassword,
     parsed.data.newPassword,
   );
-  if (result === "changed") return { saved: true };
+  if (result === "changed") {
+    // That logged out every device, so log this one back in.
+    await signIn("credentials", {
+      email,
+      password: parsed.data.newPassword,
+      redirect: false,
+    });
+    // Redirect instead of returning: this request still carries the old
+    // cookie, so re-rendering the page now would treat us as logged out.
+    redirect("/settings?password=changed");
+  }
 
   const messages = {
     wrong_password: "That's not your current password.",

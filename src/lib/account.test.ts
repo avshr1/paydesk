@@ -49,6 +49,8 @@ describe("changePassword", () => {
     const { where, data } = mocks.update.mock.calls[0]![0];
     expect(where).toEqual({ id: "user_1" });
     expect(await verifyPassword("new-password", data.passwordHash)).toBe(true);
+    // Every login made with the old password stops working.
+    expect(data.sessionVersion).toEqual({ increment: 1 });
   });
 
   it("refuses a wrong current password and counts the failure", async () => {

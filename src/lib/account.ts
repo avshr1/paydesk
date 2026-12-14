@@ -42,7 +42,11 @@ export async function changePassword(
 
   await db.user.update({
     where: { id: userId },
-    data: { passwordHash: await hashPassword(newPassword) },
+    data: {
+      passwordHash: await hashPassword(newPassword),
+      // Logs out every device; the caller logs this one back in.
+      sessionVersion: { increment: 1 },
+    },
   });
   return "changed";
 }

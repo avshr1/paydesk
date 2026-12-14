@@ -51,7 +51,9 @@ test("change your password in settings", async ({ page }) => {
   await change(PASSWORD, newPassword, "something-else");
   await expect(page.getByText("Passwords don't match")).toBeVisible();
   await change(PASSWORD, newPassword);
-  await expect(page.getByText("Password changed.")).toBeVisible();
+  await expect(
+    page.getByText("Password changed.", { exact: false }),
+  ).toBeVisible();
 
   // Let background requests finish first: a late response refreshes the
   // session cookie and would log the user back in.
@@ -68,4 +70,39 @@ test("change your password in settings", async ({ page }) => {
   await expect(page.getByText("Incorrect email or password.")).toBeVisible();
   await logIn(newPassword);
   await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("changing your password logs out your other devices", async ({
+  page,
+  browser,
+}) => {
+  const email = await signUp(page);
+
+  const laptop = await browser.newContext();
+  const other = await laptop.newPage();
+  await other.goto("/login");
+  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("Password").fill(PASSWORD);
+  await other.getByRole("button", { name: "Log in" }).click();
+  await expect(other).toHaveURL(/\/dashboard$/);
+  await other.waitForLoadState("networkidle");
+
+  await page.goto("/settings");
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill("new-pass-789");
+  await page.getByLabel("Confirm new password").fill("new-pass-789");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Other devices were logged out.")).toBeVisible();
+
+  // This device stays logged in.
+  await page.goto("/clients");
+  await expect(page.getByRole("heading", { name: "Clients" })).toBeVisible();
+
+  // The other one is out: pages go to login (without looping) and downloads
+  // are refused.
+  await other.goto("/clients");
+  await expect(other).toHaveURL(/\/login$/);
+  await expect(other.getByRole("button", { name: "Log in" })).toBeVisible();
+  expect((await other.request.get("/invoices/export")).status()).toBe(404);
+  await laptop.close();
 });

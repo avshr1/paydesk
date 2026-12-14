@@ -19,10 +19,14 @@ export const getLoggedInUser = cache(async () => {
   return { id: user.id, email: user.email };
 });
 
-// Returns the logged-in user's ID, or sends them to the login page.
-// Use this in every page and Server Action that touches user data.
-export async function requireUserId(): Promise<string> {
+// Returns the logged-in user, or sends them to the login page.
+export async function requireUser() {
   const user = await getLoggedInUser();
   if (!user) redirect("/login");
-  return user.id;
+  return user;
+}
+
+// The same, for the many pages and Server Actions that only need the ID.
+export async function requireUserId(): Promise<string> {
+  return (await requireUser()).id;
 }

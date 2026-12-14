@@ -5,7 +5,7 @@ import { FormField } from "@/components/form-field";
 import { SubmitButton } from "@/components/submit-button";
 import { savePassword, type PasswordFormState } from "./actions";
 
-export function PasswordForm() {
+export function PasswordForm({ changed }: { changed: boolean }) {
   const [state, formAction] = useActionState<PasswordFormState, FormData>(
     savePassword,
     {},
@@ -40,7 +40,9 @@ export function PasswordForm() {
           role="status"
           className="text-sm text-emerald-700 dark:text-emerald-400"
         >
-          {state.saved && "Password changed."}
+          {changed &&
+            !state.errors &&
+            "Password changed. Other devices were logged out."}
         </p>
       </div>
     </form>
