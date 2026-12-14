@@ -13,6 +13,7 @@ import {
   formatStatus,
   formatTaxRate,
 } from "@/lib/invoice-format";
+import { displayStatus } from "@/lib/invoice-status";
 import { formatCents } from "@/lib/money";
 
 export type InvoicePdfData = {
@@ -81,7 +82,7 @@ function InvoicePdf({ invoice, from }: InvoicePdfData) {
             <Text style={styles.title}>Invoice</Text>
             <Text style={styles.number}>{invoice.number}</Text>
             <Text style={styles.status}>
-              {formatStatus(invoice.status)} · Issued{" "}
+              {formatStatus(displayStatus(invoice))} · Issued{" "}
               {formatDate(invoice.issueDate)} · Due{" "}
               {formatDate(invoice.dueDate)}
             </Text>

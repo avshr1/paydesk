@@ -1,4 +1,6 @@
 import type { InvoiceStatus } from "@/generated/prisma/enums";
+import { formatStatus } from "@/lib/invoice-format";
+import { displayStatus } from "@/lib/invoice-status";
 
 const styles: Record<InvoiceStatus, string> = {
   DRAFT: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
@@ -7,12 +9,19 @@ const styles: Record<InvoiceStatus, string> = {
   OVERDUE: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
-export function StatusBadge({ status }: { status: InvoiceStatus }) {
+// Takes the invoice, not its stored status, so a late invoice always shows as
+// overdue, even before the daily job has updated it.
+export function StatusBadge({
+  invoice,
+}: {
+  invoice: { status: InvoiceStatus; dueDate: Date };
+}) {
+  const status = displayStatus(invoice);
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[status]}`}
     >
-      {status.charAt(0) + status.slice(1).toLowerCase()}
+      {formatStatus(status)}
     </span>
   );
 }

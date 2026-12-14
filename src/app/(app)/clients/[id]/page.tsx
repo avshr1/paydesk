@@ -106,7 +106,7 @@ export default async function EditClientPage({
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-3">
-                    <StatusBadge status={invoice.status} />
+                    <StatusBadge invoice={invoice} />
                     <span className="text-sm font-medium tabular-nums">
                       {formatCents(invoice.totalCents, invoice.currency)}
                     </span>

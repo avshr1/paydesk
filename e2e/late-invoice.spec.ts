@@ -59,6 +59,15 @@ test("a late invoice shows as overdue before the daily job runs", async ({
   expect(csv).toMatch(/INV-0001,.*,OVERDUE,/);
   expect(csv).not.toContain("INV-0002");
 
+  // Its own page, the client's page, and the link the client opens.
+  await page.goto(`/invoices/${ids[0]}`);
+  await expect(page.locator("main h1 + span")).toHaveText("Overdue");
+  const clientLink = await page.locator("main code").textContent();
+  await page.getByRole("link", { name: "Grace Hopper" }).click();
+  await expect(rows.filter({ hasText: "INV-0001" })).toContainText("Overdue");
+  await page.goto(new URL(clientLink!).pathname);
+  await expect(page.locator("main h1 + span")).toHaveText("Overdue");
+
   await page.goto("/dashboard");
   await expect(rows.filter({ hasText: "INV-0001" })).toContainText("Overdue");
 });

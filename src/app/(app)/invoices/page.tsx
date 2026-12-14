@@ -5,7 +5,6 @@ import { InvoiceStatus } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/dates";
 import { filterHref, parseInvoiceFilters } from "@/lib/invoice-filters";
 import { formatStatus } from "@/lib/invoice-format";
-import { displayStatus } from "@/lib/invoice-status";
 import { listInvoices } from "@/lib/invoices";
 import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
@@ -115,7 +114,7 @@ export default async function InvoicesPage({
                 <span className="order-3 truncate text-sm text-zinc-600 sm:order-none dark:text-zinc-400">
                   {invoice.client.name} · due {formatDate(invoice.dueDate)}
                 </span>
-                <StatusBadge status={displayStatus(invoice)} />
+                <StatusBadge invoice={invoice} />
                 <span className="order-4 text-right font-medium tabular-nums sm:order-none">
                   {formatCents(invoice.totalCents, invoice.currency)}
                 </span>

@@ -51,7 +51,7 @@ export default async function PublicInvoicePage({
             <h1 className="font-mono text-2xl font-semibold">
               {invoice.number}
             </h1>
-            <StatusBadge status={invoice.status} />
+            <StatusBadge invoice={invoice} />
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Issued {formatDate(invoice.issueDate)} · Due{" "}
