@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canTransition,
+  displayStatus,
   isEditable,
   isPastDue,
   pastDueCutoff,
@@ -56,6 +57,24 @@ describe("pastDueCutoff", () => {
     expect(pastDueCutoff(now)).toEqual(new Date("2026-11-15T00:00:00Z"));
     expect(isPastDue(pastDueCutoff(now), now)).toBe(true);
   });
+});
+
+describe("displayStatus", () => {
+  const dueDate = new Date("2026-11-15T00:00:00Z");
+  const onTime = new Date("2026-11-15T20:00:00Z");
+  const late = new Date("2026-11-16T00:00:00Z");
+
+  it("shows a late sent invoice as overdue before the daily job runs", () => {
+    expect(displayStatus({ status: "SENT", dueDate }, onTime)).toBe("SENT");
+    expect(displayStatus({ status: "SENT", dueDate }, late)).toBe("OVERDUE");
+  });
+
+  it.each(["DRAFT", "PAID", "OVERDUE"] as const)(
+    "leaves %s alone",
+    (status) => {
+      expect(displayStatus({ status, dueDate }, late)).toBe(status);
+    },
+  );
 });
 
 describe("shouldMarkOverdue", () => {

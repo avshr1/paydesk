@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { InvoiceStatus } from "@/generated/prisma/enums";
+import { pastDueCutoff } from "@/lib/invoice-status";
 
 // One place for the invoice list's filters, shared by the invoices page and
 // the CSV export so the export always matches what's on screen.
@@ -26,10 +27,28 @@ export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
+// The database version of displayStatus: a late SENT invoice counts as
+// OVERDUE, not SENT, even before the daily job has updated it.
+export function statusWhere(
+  status: InvoiceStatus,
+  now: Date = new Date(),
+): Prisma.InvoiceWhereInput {
+  const { SENT, OVERDUE } = InvoiceStatus;
+  const cutoff = pastDueCutoff(now);
+  if (status === SENT) return { status, dueDate: { gt: cutoff } };
+  if (status === OVERDUE) {
+    return {
+      OR: [{ status }, { status: SENT, dueDate: { lte: cutoff } }],
+    };
+  }
+  return { status };
+}
+
 // The matching database filter, always scoped to the owner.
 export function invoiceWhere(
   userId: string,
   { status, query }: InvoiceFilters,
+  now: Date = new Date(),
 ): Prisma.InvoiceWhereInput {
   const contains = query && {
     contains: escapeLike(query),
@@ -37,7 +56,8 @@ export function invoiceWhere(
   };
   return {
     userId,
-    ...(status && { status }),
+    // Nested under AND, because the search below has its own OR.
+    ...(status && { AND: statusWhere(status, now) }),
     ...(contains && {
       OR: [
         { number: contains },

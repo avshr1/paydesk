@@ -39,3 +39,15 @@ export function shouldMarkOverdue(
     invoice.status === InvoiceStatus.SENT && isPastDue(invoice.dueDate, now)
   );
 }
+
+// The status to show people. The daily job stores OVERDUE, but a late invoice
+// is overdue whether or not the job has run yet, so always display this
+// instead of invoice.status.
+export function displayStatus(
+  invoice: { status: InvoiceStatus; dueDate: Date },
+  now: Date = new Date(),
+): InvoiceStatus {
+  return shouldMarkOverdue(invoice, now)
+    ? InvoiceStatus.OVERDUE
+    : invoice.status;
+}

@@ -1,6 +1,6 @@
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { pastDueCutoff } from "@/lib/invoice-status";
+import { statusWhere } from "@/lib/invoice-filters";
 import { bucketRevenueByMonth } from "@/lib/revenue";
 
 const { SENT, PAID, OVERDUE } = InvoiceStatus;
@@ -27,10 +27,7 @@ export async function getDashboardSummary(
     sumInvoices({ userId, status: { in: [SENT, OVERDUE] } }),
     sumInvoices({
       userId,
-      OR: [
-        { status: OVERDUE },
-        { status: SENT, dueDate: { lte: pastDueCutoff(now) } },
-      ],
+      ...statusWhere(OVERDUE, now),
     }),
     db.invoice.count({ where: { userId } }),
   ]);

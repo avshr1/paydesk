@@ -4,6 +4,7 @@ import {
   filterHref,
   invoiceWhere,
   parseInvoiceFilters,
+  statusWhere,
 } from "@/lib/invoice-filters";
 
 describe("parseInvoiceFilters", () => {
@@ -44,7 +45,7 @@ describe("invoiceWhere", () => {
 
     expect(invoiceWhere("user_1", { status: "PAID", query: "navy" })).toEqual({
       userId: "user_1",
-      status: "PAID",
+      AND: { status: "PAID" },
       OR: [
         { number: contains },
         { client: { name: contains } },
@@ -55,10 +56,29 @@ describe("invoiceWhere", () => {
 
   it("always scopes to the owner", () => {
     expect(invoiceWhere("user_1", {})).toEqual({ userId: "user_1" });
-    expect(invoiceWhere("user_1", { status: "SENT" })).toEqual({
+    expect(invoiceWhere("user_1", { status: "OVERDUE" })).toMatchObject({
       userId: "user_1",
-      status: "SENT",
     });
+  });
+});
+
+describe("statusWhere", () => {
+  const now = new Date("2026-12-13T12:00:00Z");
+  const cutoff = new Date("2026-12-12T12:00:00Z");
+
+  it("counts late sent invoices as overdue, not sent", () => {
+    expect(statusWhere("OVERDUE", now)).toEqual({
+      OR: [{ status: "OVERDUE" }, { status: "SENT", dueDate: { lte: cutoff } }],
+    });
+    expect(statusWhere("SENT", now)).toEqual({
+      status: "SENT",
+      dueDate: { gt: cutoff },
+    });
+  });
+
+  it("matches other statuses as they are", () => {
+    expect(statusWhere("DRAFT", now)).toEqual({ status: "DRAFT" });
+    expect(statusWhere("PAID", now)).toEqual({ status: "PAID" });
   });
 });
 

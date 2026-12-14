@@ -8,6 +8,7 @@ import {
   listRecentInvoices,
 } from "@/lib/dashboard";
 import { formatDate } from "@/lib/dates";
+import { displayStatus } from "@/lib/invoice-status";
 import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
 import { RevenueChart } from "./revenue-chart";
@@ -131,7 +132,7 @@ export default async function DashboardPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
-                      <StatusBadge status={invoice.status} />
+                      <StatusBadge status={displayStatus(invoice)} />
                       <span className="text-sm font-medium tabular-nums">
                         {formatCents(invoice.totalCents, invoice.currency)}
                       </span>

@@ -4,6 +4,7 @@ import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { toDateInputValue } from "@/lib/dates";
 import { invoiceWhere, parseInvoiceFilters } from "@/lib/invoice-filters";
+import { displayStatus } from "@/lib/invoice-status";
 
 const dollars = (cents: number) => cents / 100;
 
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
       invoice.client.name,
       invoice.client.company,
       invoice.client.email,
-      invoice.status,
+      displayStatus(invoice),
       toDateInputValue(invoice.issueDate),
       toDateInputValue(invoice.dueDate),
       invoice.paidAt ? toDateInputValue(invoice.paidAt) : null,
