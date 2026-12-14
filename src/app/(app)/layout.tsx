@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { getLoggedInUser } from "@/lib/session";
 import { logOut } from "./actions";
 
 // Every page in this group requires a logged-in user. This is the real check;
@@ -10,8 +10,8 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
+  const user = await getLoggedInUser();
+  if (!user) redirect("/login");
 
   return (
     <div className="flex flex-1 flex-col">
@@ -36,7 +36,7 @@ export default async function AppLayout({
           </nav>
           <div className="flex items-center gap-4">
             <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
-              {session.user.email}
+              {user.email}
             </span>
             <Link
               href="/settings"

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
+import { getLoggedInUser } from "@/lib/session";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { toDateInputValue } from "@/lib/dates";
@@ -11,8 +11,7 @@ const dollars = (cents: number) => cents / 100;
 // Invoices as a CSV for accounting, with the same filters as the invoices
 // page. Only the logged-in user's own invoices.
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  const userId = session?.user?.id;
+  const userId = (await getLoggedInUser())?.id;
   if (!userId) return new Response("Not found", { status: 404 });
 
   const filters = parseInvoiceFilters(

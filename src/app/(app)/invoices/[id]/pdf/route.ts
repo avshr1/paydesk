@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { auth } from "@/auth";
+import { getLoggedInUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { getInvoiceDocument } from "@/lib/invoices";
 import { invoicePdfResponse, notFoundResponse } from "@/lib/pdf/response";
@@ -10,8 +10,7 @@ export async function GET(
   _request: NextRequest,
   { params }: RouteContext<"/invoices/[id]/pdf">,
 ) {
-  const session = await auth();
-  const userId = session?.user?.id;
+  const userId = (await getLoggedInUser())?.id;
   if (!userId) return notFoundResponse();
 
   const { id } = await params;

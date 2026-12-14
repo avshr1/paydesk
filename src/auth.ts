@@ -35,7 +35,12 @@ const providers: Provider[] = [
         return null;
       }
 
-      return { id: user.id, email: user.email, name: user.name };
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        sessionVersion: user.sessionVersion,
+      };
     },
   }),
 ];
@@ -77,13 +82,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           create: { email: token.email.toLowerCase(), name: token.name },
         });
         token.userId = dbUser.id;
+        token.sessionVersion = dbUser.sessionVersion;
       } else if (user?.id) {
         token.userId = user.id;
+        token.sessionVersion = user.sessionVersion;
       }
       return token;
     },
     session({ session, token }) {
       if (token.userId) session.user.id = token.userId;
+      // Logins from before this field existed count as version 0.
+      session.user.sessionVersion = token.sessionVersion ?? 0;
       return session;
     },
   },

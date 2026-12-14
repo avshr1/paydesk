@@ -29,14 +29,16 @@ enum EmailStatus {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String?
-  passwordHash String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  clients      Client[]
-  invoices     Invoice[]
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String?
+  passwordHash   String?
+  // Raised to log out every existing session; see src/lib/session.ts.
+  sessionVersion Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  clients        Client[]
+  invoices       Invoice[]
 }
 
 model Client {

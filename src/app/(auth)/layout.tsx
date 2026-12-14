@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { getLoggedInUser } from "@/lib/session";
 
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
-  // Logged-in users have no reason to see the login or sign-up pages.
-  const session = await auth();
-  if (session?.user) redirect("/dashboard");
+  // Logged-in users have no reason to see the login or sign-up pages. Uses
+  // the same check as the app, or a revoked login would loop between the two.
+  if (await getLoggedInUser()) redirect("/dashboard");
 
   return (
     <main
