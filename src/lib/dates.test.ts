@@ -15,10 +15,14 @@ describe("dates", () => {
     expect(formatDate(parseDateOnly("2026-01-01"))).toBe("Jan 1, 2026");
   });
 
-  it("labels timestamps as UTC", () => {
-    expect(formatTimestamp(new Date("2026-11-07T01:30:00Z"))).toContain(
-      "Nov 7, 2026",
+  it("shows moments in the viewer's time zone, with its name", () => {
+    const evening = new Date("2026-12-16T00:54:00Z");
+
+    expect(formatTimestamp(evening, "America/New_York")).toMatch(
+      /^Dec 15, 2026, 7:54\sPM EST$/,
     );
-    expect(formatTimestamp(new Date("2026-11-07T01:30:00Z"))).toContain("UTC");
+    expect(formatTimestamp(evening, "UTC")).toMatch(
+      /^Dec 16, 2026, 12:54\sAM UTC$/,
+    );
   });
 });

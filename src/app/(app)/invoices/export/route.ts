@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getLoggedInUser } from "@/lib/session";
+import { dayInTimeZone } from "@/lib/timezone";
+import { getUserTimeZone } from "@/lib/user-timezone";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { toDateInputValue } from "@/lib/dates";
@@ -23,6 +25,8 @@ export async function GET(request: NextRequest) {
     include: { client: { select: { name: true, company: true, email: true } } },
   });
 
+  // Issue and due dates are plain days, but paidAt is a moment in time.
+  const timeZone = await getUserTimeZone();
   const csv = toCsv([
     [
       "Number",
@@ -46,7 +50,7 @@ export async function GET(request: NextRequest) {
       displayStatus(invoice),
       toDateInputValue(invoice.issueDate),
       toDateInputValue(invoice.dueDate),
-      invoice.paidAt ? toDateInputValue(invoice.paidAt) : null,
+      invoice.paidAt ? dayInTimeZone(invoice.paidAt, timeZone) : null,
       dollars(invoice.subtotalCents),
       dollars(invoice.taxCents),
       dollars(invoice.totalCents),
@@ -54,7 +58,7 @@ export async function GET(request: NextRequest) {
     ]),
   ]);
 
-  const day = toDateInputValue(new Date());
+  const day = dayInTimeZone(new Date(), timeZone);
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

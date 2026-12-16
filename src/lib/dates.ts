@@ -15,13 +15,16 @@ export function formatDate(date: Date): string {
   }).format(date);
 }
 
-// For moments in time, like when an email was sent. Labelled UTC, because the
-// server doesn't know the viewer's time zone.
-export function formatTimestamp(date: Date): string {
-  const formatted = new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
+// For moments in time, like when an email was sent, in the viewer's time zone:
+// "Dec 15, 2026, 7:54 PM EST".
+export function formatTimestamp(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   }).format(date);
-  return `${formatted} UTC`;
 }

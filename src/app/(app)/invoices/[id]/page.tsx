@@ -11,6 +11,7 @@ import { isEditable } from "@/lib/invoice-status";
 import { getInvoice } from "@/lib/invoices";
 import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
+import { getUserTimeZone } from "@/lib/user-timezone";
 import {
   deleteInvoice,
   duplicate,
@@ -29,7 +30,10 @@ export default async function InvoicePage({
   const { id } = await params;
   const userId = await requireUserId();
 
-  const invoice = await getInvoice(userId, id);
+  const [invoice, timeZone] = await Promise.all([
+    getInvoice(userId, id),
+    getUserTimeZone(),
+  ]);
   if (!invoice) notFound();
 
   // Paid with no card payment on record: marked paid by hand.
@@ -152,7 +156,7 @@ export default async function InvoicePage({
                 <span className="font-medium tabular-nums">
                   {formatCents(payment.amountCents, invoice.currency)}
                 </span>{" "}
-                paid by card on {formatTimestamp(payment.createdAt)}
+                paid by card on {formatTimestamp(payment.createdAt, timeZone)}
                 {/* The webhook only marks an invoice paid when the amount
                     matches; flag any payment that didn't, so it gets noticed. */}
                 {payment.amountCents !== invoice.totalCents && (
@@ -169,7 +173,8 @@ export default async function InvoicePage({
                 <span className="font-medium tabular-nums">
                   {formatCents(invoice.totalCents, invoice.currency)}
                 </span>{" "}
-                marked as paid by you on {formatTimestamp(invoice.paidAt)}
+                marked as paid by you on{" "}
+                {formatTimestamp(invoice.paidAt, timeZone)}
               </li>
             )}
           </ul>
@@ -196,7 +201,7 @@ export default async function InvoicePage({
                 >
                   {log.status === "SENT" ? "Sent" : "Failed"}
                 </span>{" "}
-                to {log.to} on {formatTimestamp(log.createdAt)}
+                to {log.to} on {formatTimestamp(log.createdAt, timeZone)}
                 {log.error && (
                   <span className="text-zinc-500 dark:text-zinc-400">
                     {" "}
