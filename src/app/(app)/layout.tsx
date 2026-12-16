@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { TimeZoneCookie } from "@/components/time-zone-cookie";
 import { getLoggedInUser } from "@/lib/session";
 import { logOut } from "./actions";
 
@@ -15,6 +16,7 @@ export default async function AppLayout({
 
   return (
     <div className="flex flex-1 flex-col">
+      <TimeZoneCookie />
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4">
           <nav className="flex items-center gap-6">

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listClients } from "@/lib/clients";
-import { toDateInputValue } from "@/lib/dates";
+import { parseDateOnly, toDateInputValue } from "@/lib/dates";
 import { requireUserId } from "@/lib/session";
+import { dayInTimeZone } from "@/lib/timezone";
+import { getUserTimeZone } from "@/lib/user-timezone";
 import { createInvoice } from "../actions";
 import { InvoiceForm } from "../invoice-form";
 
@@ -40,7 +42,8 @@ export default async function NewInvoicePage({
     );
   }
 
-  const today = new Date();
+  const today = dayInTimeZone(new Date(), await getUserTimeZone());
+  const due = new Date(parseDateOnly(today).getTime() + 14 * DAY_MS);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">New invoice</h1>
@@ -49,8 +52,8 @@ export default async function NewInvoicePage({
         clients={clients.map(({ id, name }) => ({ id, name }))}
         defaultValues={{
           clientId: preselected,
-          issueDate: toDateInputValue(today),
-          dueDate: toDateInputValue(new Date(today.getTime() + 14 * DAY_MS)),
+          issueDate: today,
+          dueDate: toDateInputValue(due),
           taxRate: "0",
           notes: "",
           lineItems: [],

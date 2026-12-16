@@ -1,6 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { parseDateOnly, toDateInputValue } from "@/lib/dates";
+import { parseDateOnly } from "@/lib/dates";
 import {
   generatePublicToken,
   nextInvoiceNumber,
@@ -82,11 +82,12 @@ export type DuplicateResult =
   | { status: "client_archived" };
 
 // Copies an invoice into a new draft for repeat billing: same client, line
-// items, tax, and notes; issued today, with the same payment term.
+// items, tax, and notes; issued today, with the same payment term. `today` is
+// the user's calendar day (YYYY-MM-DD), which can differ from the server's.
 export async function duplicateInvoice(
   userId: string,
   invoiceId: string,
-  today: Date = new Date(),
+  today: string,
 ): Promise<DuplicateResult> {
   const source = await db.invoice.findFirst({
     where: { id: invoiceId, userId },
@@ -101,7 +102,7 @@ export async function duplicateInvoice(
   const termDays = Math.round(
     (source.dueDate.getTime() - source.issueDate.getTime()) / DAY_MS,
   );
-  const issueDate = parseDateOnly(toDateInputValue(today));
+  const issueDate = parseDateOnly(today);
 
   const newId = await createDraftInvoice(userId, {
     clientId: source.clientId,

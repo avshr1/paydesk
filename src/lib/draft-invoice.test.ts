@@ -69,7 +69,7 @@ describe("createDraftInvoice", () => {
 });
 
 describe("duplicateInvoice", () => {
-  const today = new Date("2026-12-03T16:00:00Z");
+  const today = "2026-12-03";
   const source = {
     clientId: "client_1",
     issueDate: new Date("2026-11-01T00:00:00Z"),

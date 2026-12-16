@@ -12,6 +12,8 @@ import { isEditable } from "@/lib/invoice-status";
 import { markInvoicePaid, markInvoiceUnpaid } from "@/lib/manual-payment";
 import { calculateTotals } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
+import { dayInTimeZone } from "@/lib/timezone";
+import { getUserTimeZone } from "@/lib/user-timezone";
 import { assertId } from "@/lib/validation/id";
 import { invoiceSchema, type InvoiceInput } from "@/lib/validation/invoice";
 
@@ -248,7 +250,8 @@ export async function duplicate(invoiceId: string) {
   assertId(invoiceId);
   const userId = await requireUserId();
 
-  const result = await duplicateInvoice(userId, invoiceId);
+  const today = dayInTimeZone(new Date(), await getUserTimeZone());
+  const result = await duplicateInvoice(userId, invoiceId, today);
   // The page hides the button for archived clients; treat a stray call as
   // not found.
   if (result.status !== "created") notFound();
