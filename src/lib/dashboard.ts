@@ -1,7 +1,7 @@
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { statusWhere } from "@/lib/invoice-filters";
-import { bucketRevenueByMonth } from "@/lib/revenue";
+import { revenueByMonth } from "@/lib/revenue";
 
 const { SENT, PAID, OVERDUE } = InvoiceStatus;
 
@@ -54,27 +54,22 @@ export function listRecentInvoices(userId: string) {
 
 const REVENUE_MONTHS = 12;
 
-// Summed by the database. Paid invoices are grouped by the month of paidAt.
+// Paid invoices by the month they were paid. Grouped here rather than in SQL,
+// because Postgres doesn't accept every time zone name a browser can send.
 export async function getMonthlyRevenue(
   userId: string,
+  timeZone: string,
   now: Date = new Date(),
 ) {
+  // A month more than needed, so time zones can't cut off the first one;
+  // revenueByMonth ignores the extra.
   const start = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (REVENUE_MONTHS - 1), 1),
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - REVENUE_MONTHS, 1),
   );
-  const rows = await db.$queryRaw<{ month: string; cents: bigint }[]>`
-    SELECT to_char("paidAt", 'YYYY-MM') AS month,
-           SUM("totalCents")::bigint AS cents
-    FROM "Invoice"
-    WHERE "userId" = ${userId}
-      AND "status" = 'PAID'
-      AND "paidAt" >= ${start}
-    GROUP BY 1
-  `;
+  const payments = await db.invoice.findMany({
+    where: { userId, status: PAID, paidAt: { gte: start } },
+    select: { paidAt: true, totalCents: true },
+  });
 
-  return bucketRevenueByMonth(
-    rows.map((row) => ({ month: row.month, cents: Number(row.cents) })),
-    now,
-    REVENUE_MONTHS,
-  );
+  return revenueByMonth(payments, timeZone, now, REVENUE_MONTHS);
 }

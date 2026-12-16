@@ -10,6 +10,7 @@ import {
 import { formatDate } from "@/lib/dates";
 import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
+import { getUserTimeZone } from "@/lib/user-timezone";
 import { RevenueChart } from "./revenue-chart";
 
 export const metadata: Metadata = { title: "Dashboard · Paydesk" };
@@ -39,11 +40,12 @@ const countLabel = (count: number) =>
 
 export default async function DashboardPage() {
   const userId = await requireUserId();
+  const timeZone = await getUserTimeZone();
   const [account, summary, recent, revenue] = await Promise.all([
     getAccount(userId),
     getDashboardSummary(userId),
     listRecentInvoices(userId),
-    getMonthlyRevenue(userId),
+    getMonthlyRevenue(userId, timeZone),
   ]);
   const firstName = account?.name?.split(" ")[0];
 

@@ -79,3 +79,9 @@ A GitHub Actions workflow waits for each pushed commit to be live (the health ch
 Each login is stamped with the user's `sessionVersion`, and `getLoggedInUser` compares the two on every page, Server Action, and download. Changing a password raises the version, which logs out every other device.
 **Why:** With JWT sessions (#6) a login cookie would otherwise stay valid until it expired, even after a password change.
 **Trade-off:** One small database query per request, shared across a page load. The proxy still only reads the cookie, since it's just an early redirect.
+
+## 16. The browser tells the server its time zone
+
+A small script stores the browser's time zone in a cookie. The server uses it for "today" on new invoices, for the times it shows, and for which month a payment counts in. Unknown or missing zones fall back to UTC.
+**Why:** The server runs in UTC, where it's already tomorrow during a US evening.
+**Trade-off:** The first page after signing up is rendered in UTC, because the cookie isn't set yet. Deciding when an invoice is overdue still uses one rule for everyone.
