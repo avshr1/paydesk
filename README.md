@@ -24,7 +24,7 @@ Screenshots are generated from demo data with `npm run screenshots`.
 ## Features
 
 - **Authentication**: email/password and Google login, with protected routes
-- **Clients**: create, edit, archive, and list clients
+- **Clients**: create, edit, archive, and list clients, with what each one owes
 - **Invoices**: multiple line items, tax, due dates, and notes, with totals calculated on the server
 - **Statuses**: Draft → Sent → Paid, plus Overdue
 - **Email delivery**: send clients a link to a public invoice page
