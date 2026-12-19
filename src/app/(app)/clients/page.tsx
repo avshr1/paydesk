@@ -1,9 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { countArchivedClients, listClients } from "@/lib/clients";
+import {
+  countArchivedClients,
+  listClients,
+  summarizeClientInvoices,
+} from "@/lib/clients";
+import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Clients · Paydesk" };
+
+// Shown only when something is owed, so settled clients stay quiet.
+function OwedAmount({ cents }: { cents: number }) {
+  if (cents === 0) return null;
+  return <p className="font-medium tabular-nums">Owes {formatCents(cents)}</p>;
+}
 
 export default async function ClientsPage({
   searchParams,
@@ -55,10 +66,15 @@ export default async function ClientsPage({
                     {client.email}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">
-                  {client._count.invoices}{" "}
-                  {client._count.invoices === 1 ? "invoice" : "invoices"}
-                </span>
+                <div className="shrink-0 text-right text-sm">
+                  <OwedAmount
+                    cents={summarizeClientInvoices(client.invoices).owedCents}
+                  />
+                  <p className="text-zinc-500 dark:text-zinc-400">
+                    {client._count.invoices}{" "}
+                    {client._count.invoices === 1 ? "invoice" : "invoices"}
+                  </p>
+                </div>
               </Link>
             </li>
           ))}

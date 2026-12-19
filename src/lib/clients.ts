@@ -7,7 +7,14 @@ export function listClients(userId: string, { archived = false } = {}) {
   return db.client.findMany({
     where: { userId, archivedAt: archived ? { not: null } : null },
     orderBy: { name: "asc" },
-    include: { _count: { select: { invoices: true } } },
+    include: {
+      _count: { select: { invoices: true } },
+      // Only the unpaid ones, to show what each client owes.
+      invoices: {
+        where: { status: { in: ["SENT", "OVERDUE"] } },
+        select: { status: true, totalCents: true },
+      },
+    },
   });
 }
 
