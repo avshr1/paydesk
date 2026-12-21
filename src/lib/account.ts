@@ -17,28 +17,39 @@ export async function updateName(userId: string, name: string): Promise<void> {
   await db.user.update({ where: { id: userId }, data: { name } });
 }
 
-export type ChangePasswordResult =
-  "changed" | "wrong_password" | "throttled" | "no_password";
+type PasswordCheck = "ok" | "wrong_password" | "throttled" | "no_password";
 
-// Needs the current password, so someone at an unlocked computer can't take
-// over the account. Wrong guesses count toward the same limit as logins.
+// Asks for the password again before a sensitive change, so someone at an
+// unlocked computer can't make it. Wrong guesses count toward the same limit
+// as logins.
+async function checkPassword(
+  userId: string,
+  password: string,
+): Promise<PasswordCheck> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, passwordHash: true },
+  });
+  // Accounts created with Google have no password.
+  if (!user?.passwordHash) return "no_password";
+
+  if (await isLoginThrottled(user.email)) return "throttled";
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    await recordLoginFailure(user.email);
+    return "wrong_password";
+  }
+  return "ok";
+}
+
+export type ChangePasswordResult = "changed" | Exclude<PasswordCheck, "ok">;
+
 export async function changePassword(
   userId: string,
   currentPassword: string,
   newPassword: string,
 ): Promise<ChangePasswordResult> {
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { email: true, passwordHash: true },
-  });
-  // Accounts created with Google have no password to change.
-  if (!user?.passwordHash) return "no_password";
-
-  if (await isLoginThrottled(user.email)) return "throttled";
-  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
-    await recordLoginFailure(user.email);
-    return "wrong_password";
-  }
+  const check = await checkPassword(userId, currentPassword);
+  if (check !== "ok") return check;
 
   await db.user.update({
     where: { id: userId },
