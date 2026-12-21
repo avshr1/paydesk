@@ -5,17 +5,29 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   isLoginThrottled: vi.fn(),
   recordLoginFailure: vi.fn(),
+  transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { user: { findUnique: mocks.findUnique, update: mocks.update } },
+  db: {
+    user: {
+      findUnique: mocks.findUnique,
+      update: mocks.update,
+      delete: vi.fn(),
+    },
+    payment: { deleteMany: vi.fn() },
+    invoice: { deleteMany: vi.fn() },
+    client: { deleteMany: vi.fn() },
+    $transaction: mocks.transaction,
+  },
 }));
 vi.mock("@/lib/login-throttle", () => ({
   isLoginThrottled: mocks.isLoginThrottled,
   recordLoginFailure: mocks.recordLoginFailure,
 }));
 
-const { changePassword, getAccount } = await import("@/lib/account");
+const { changePassword, deleteAccount, getAccount } =
+  await import("@/lib/account");
 const { hashPassword, verifyPassword } = await import("@/lib/password");
 const { changePasswordSchema } = await import("@/lib/validation/account");
 
@@ -80,6 +92,46 @@ describe("changePassword", () => {
       "no_password",
     );
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+});
+
+// What gets deleted is checked against a real database in
+// e2e/delete-account.spec.ts; these cover who is allowed to.
+describe("deleteAccount", () => {
+  it("deletes with the right password", async () => {
+    expect(await deleteAccount("user_1", "old-password")).toBe("deleted");
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a wrong password and counts the failure", async () => {
+    expect(await deleteAccount("user_1", "guess")).toBe("wrong_password");
+    expect(mocks.recordLoginFailure).toHaveBeenCalledWith("ada@example.com");
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("refuses even the right password while locked out", async () => {
+    mocks.isLoginThrottled.mockResolvedValue(true);
+
+    expect(await deleteAccount("user_1", "old-password")).toBe("throttled");
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("doesn't accept the email in place of a password", async () => {
+    expect(await deleteAccount("user_1", "ada@example.com")).toBe(
+      "wrong_password",
+    );
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("asks Google accounts for their email instead", async () => {
+    mocks.findUnique.mockResolvedValue({
+      email: "ada@example.com",
+      passwordHash: null,
+    });
+
+    expect(await deleteAccount("user_1", "")).toBe("wrong_email");
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(await deleteAccount("user_1", " Ada@example.com ")).toBe("deleted");
   });
 });
 

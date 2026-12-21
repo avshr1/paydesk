@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { signIn } from "@/auth";
-import { changePassword, updateName } from "@/lib/account";
+import { signIn, signOut } from "@/auth";
+import { changePassword, deleteAccount, updateName } from "@/lib/account";
 import { WINDOW_MINUTES } from "@/lib/login-throttle";
 import { requireUser, requireUserId } from "@/lib/session";
 import { changePasswordSchema, profileSchema } from "@/lib/validation/account";
@@ -76,4 +76,28 @@ export async function savePassword(
     no_password: "This account logs in with Google and has no password.",
   };
   return { errors: { currentPassword: [messages[result]] } };
+}
+
+export type DeleteAccountFormState = { error?: string };
+
+export async function removeAccount(
+  _prev: DeleteAccountFormState,
+  formData: FormData,
+): Promise<DeleteAccountFormState> {
+  const userId = await requireUserId();
+
+  const result = await deleteAccount(
+    userId,
+    String(formData.get("deleteConfirmation") ?? ""),
+  );
+  // signOut clears the cookie and redirects, so nothing after it runs.
+  if (result === "deleted") await signOut({ redirectTo: "/login?deleted=1" });
+
+  const messages = {
+    deleted: undefined,
+    wrong_password: "That's not your password.",
+    throttled: `Too many failed attempts. Try again in ${WINDOW_MINUTES} minutes.`,
+    wrong_email: "That's not the email you log in with.",
+  };
+  return { error: messages[result] };
 }

@@ -85,3 +85,9 @@ Each login is stamped with the user's `sessionVersion`, and `getLoggedInUser` co
 A small script stores the browser's time zone in a cookie. The server uses it for "today" on new invoices, for the times it shows, and for which month a payment counts in. Unknown or missing zones fall back to UTC.
 **Why:** The server runs in UTC, where it's already tomorrow during a US evening.
 **Trade-off:** The first page after signing up is rendered in UTC, because the cookie isn't set yet. Deciding when an invoice is overdue still uses one rule for everyone.
+
+## 17. Deleting an account deletes everything, right away
+
+Settings has a "Delete account" section that asks for the password again (or the email, for Google accounts), then deletes the user, clients, invoices, and payment records in one transaction.
+**Why:** People should be able to leave and take their data with them. The invoice export is linked next to it.
+**Trade-off:** No undo and no grace period. Stripe keeps its own record of card payments, and a client who already has a payment page open can still pay on Stripe; the webhook logs that payment as having no matching invoice.

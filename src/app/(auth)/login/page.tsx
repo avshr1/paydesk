@@ -12,7 +12,7 @@ const errorMessages: Record<string, string> = {
 };
 
 export default async function LogInPage({ searchParams }: PageProps<"/login">) {
-  const { error } = await searchParams;
+  const { error, deleted } = await searchParams;
   const message =
     typeof error === "string"
       ? (errorMessages[error] ?? "Something went wrong. Please try again.")
@@ -26,6 +26,14 @@ export default async function LogInPage({ searchParams }: PageProps<"/login">) {
           Welcome back to Paydesk.
         </p>
       </div>
+      {deleted === "1" && (
+        <p
+          role="status"
+          className="text-sm text-emerald-700 dark:text-emerald-400"
+        >
+          Your account was deleted.
+        </p>
+      )}
       <LogInForm initialMessage={message} />
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         New to Paydesk?{" "}

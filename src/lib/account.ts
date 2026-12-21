@@ -61,3 +61,35 @@ export async function changePassword(
   });
   return "changed";
 }
+
+export type DeleteAccountResult =
+  "deleted" | "wrong_password" | "throttled" | "wrong_email";
+
+// Permanently deletes the user and everything they own. `confirmation` is
+// their password or, for Google accounts, which have none, their email.
+export async function deleteAccount(
+  userId: string,
+  confirmation: string,
+): Promise<DeleteAccountResult> {
+  const check = await checkPassword(userId, confirmation);
+  if (check === "no_password") {
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (user?.email !== confirmation.trim().toLowerCase()) return "wrong_email";
+  } else if (check !== "ok") {
+    return check;
+  }
+
+  // The database refuses to delete invoices with payments, or clients with
+  // invoices, so go in that order. Line items and email logs go with their
+  // invoice. All or nothing.
+  await db.$transaction([
+    db.payment.deleteMany({ where: { invoice: { userId } } }),
+    db.invoice.deleteMany({ where: { userId } }),
+    db.client.deleteMany({ where: { userId } }),
+    db.user.delete({ where: { id: userId } }),
+  ]);
+  return "deleted";
+}
