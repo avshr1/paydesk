@@ -93,3 +93,14 @@ describe("filterHref", () => {
     );
   });
 });
+
+describe("filterHref pages", () => {
+  it("adds the page after the filters, and leaves out page 1", () => {
+    expect(filterHref("/invoices", { status: "PAID" }, 2)).toBe(
+      "/invoices?status=PAID&page=2",
+    );
+    expect(filterHref("/invoices", { query: "ada" }, 1)).toBe(
+      "/invoices?q=ada",
+    );
+  });
+});

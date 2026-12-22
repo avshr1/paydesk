@@ -68,14 +68,17 @@ export function invoiceWhere(
   };
 }
 
-// A link to `path` that keeps the given filters.
+// A link to `path` that keeps the given filters. Changing a filter starts
+// again at page 1, so `page` is only passed by the page links.
 export function filterHref(
   path: string,
   { status, query }: InvoiceFilters,
+  page = 1,
 ): string {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
   const search = params.toString();
   return search ? `${path}?${search}` : path;
 }
