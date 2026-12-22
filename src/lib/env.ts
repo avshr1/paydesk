@@ -6,6 +6,7 @@ const envSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   DATABASE_URL: z.url(),
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().optional(),
   DIRECT_URL: z.url().optional(),
   APP_URL: z.url().default("http://localhost:3000"),
   // Read directly by Auth.js. Generate one with: npx auth secret

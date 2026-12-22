@@ -134,6 +134,7 @@ Pay test invoices with card `4242 4242 4242 4242`, any future expiry date, and a
 | Variable                                | Purpose                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------- |
 | `DATABASE_URL`                          | Pooled Postgres connection string                                         |
+| `DATABASE_POOL_MAX`                     | Optional: most connections the app opens at once (default 10)             |
 | `DIRECT_URL`                            | Direct Postgres connection (used for migrations)                          |
 | `AUTH_SECRET`                           | Secret for signing Auth.js tokens                                         |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth credentials                                                  |
