@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  escapeLike,
   filterHref,
   invoiceWhere,
   parseInvoiceFilters,
@@ -29,13 +28,6 @@ describe("parseInvoiceFilters search", () => {
 
   it("caps very long searches", () => {
     expect(parseInvoiceFilters({ q: "x".repeat(500) }).query).toHaveLength(100);
-  });
-});
-
-describe("escapeLike", () => {
-  it("escapes SQL wildcards and the escape character", () => {
-    expect(escapeLike("50%_off\\")).toBe("50\\%\\_off\\\\");
-    expect(escapeLike("INV-0001")).toBe("INV-0001");
   });
 });
 

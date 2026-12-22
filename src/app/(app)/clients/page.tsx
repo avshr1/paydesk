@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SearchForm } from "@/components/search-form";
 import {
   countArchivedClients,
   listClients,
   summarizeClientInvoices,
 } from "@/lib/clients";
 import { formatCents } from "@/lib/money";
+import { parseQuery } from "@/lib/search";
 import { requireUserId } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Clients · Paydesk" };
@@ -19,10 +21,12 @@ function OwedAmount({ cents }: { cents: number }) {
 export default async function ClientsPage({
   searchParams,
 }: PageProps<"/clients">) {
-  const showArchived = (await searchParams).archived === "1";
+  const params = await searchParams;
+  const showArchived = params.archived === "1";
+  const query = parseQuery(params.q);
   const userId = await requireUserId();
   const [clients, archivedCount] = await Promise.all([
-    listClients(userId, { archived: showArchived }),
+    listClients(userId, { archived: showArchived, query }),
     countArchivedClients(userId),
   ]);
 
@@ -40,7 +44,27 @@ export default async function ClientsPage({
         </Link>
       </div>
 
-      {clients.length === 0 ? (
+      {(clients.length > 0 || query) && (
+        <SearchForm
+          action="/clients"
+          query={query}
+          label="Search clients"
+          placeholder="Search by name, company, or email"
+          keep={{ archived: showArchived ? "1" : undefined }}
+        />
+      )}
+
+      {clients.length === 0 && query ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
+          <p className="font-medium">No matching clients</p>
+          <Link
+            href={showArchived ? "/clients?archived=1" : "/clients"}
+            className="text-sm font-medium underline"
+          >
+            Clear search
+          </Link>
+        </div>
+      ) : clients.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-300 px-6 py-16 text-center dark:border-zinc-700">
           <p className="font-medium">
             {showArchived ? "No archived clients" : "No clients yet"}

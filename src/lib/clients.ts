@@ -1,11 +1,22 @@
 import { db } from "@/lib/db";
+import { containsText } from "@/lib/search";
 
 // Every query is scoped to the owner, so one user can never read or change
 // another user's clients, even by guessing an ID.
 
-export function listClients(userId: string, { archived = false } = {}) {
+export function listClients(
+  userId: string,
+  { archived = false, query }: { archived?: boolean; query?: string } = {},
+) {
+  const contains = query && containsText(query);
   return db.client.findMany({
-    where: { userId, archivedAt: archived ? { not: null } : null },
+    where: {
+      userId,
+      archivedAt: archived ? { not: null } : null,
+      ...(contains && {
+        OR: [{ name: contains }, { company: contains }, { email: contains }],
+      }),
+    },
     orderBy: { name: "asc" },
     include: {
       _count: { select: { invoices: true } },

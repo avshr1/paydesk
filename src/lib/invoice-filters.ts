@@ -1,12 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { pastDueCutoff } from "@/lib/invoice-status";
+import { containsText, parseQuery } from "@/lib/search";
 
 // One place for the invoice list's filters, shared by the invoices page and
 // the CSV export so the export always matches what's on screen.
 export type InvoiceFilters = { status?: InvoiceStatus; query?: string };
-
-const MAX_QUERY_LENGTH = 100;
 
 // Reads filters from URL parameters. Anything unrecognised is ignored.
 export function parseInvoiceFilters(params: {
@@ -14,17 +13,8 @@ export function parseInvoiceFilters(params: {
   q?: unknown;
 }): InvoiceFilters {
   const status = Object.values(InvoiceStatus).find((s) => s === params.status);
-  const query =
-    typeof params.q === "string"
-      ? params.q.trim().slice(0, MAX_QUERY_LENGTH)
-      : "";
+  const query = parseQuery(params.q);
   return { ...(status && { status }), ...(query && { query }) };
-}
-
-// Prisma passes % and _ through to SQL LIKE as wildcards, so searching for
-// "50%" would match far too much. Escape them to search for the characters.
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
 }
 
 // The database version of displayStatus: a late SENT invoice counts as
@@ -50,10 +40,7 @@ export function invoiceWhere(
   { status, query }: InvoiceFilters,
   now: Date = new Date(),
 ): Prisma.InvoiceWhereInput {
-  const contains = query && {
-    contains: escapeLike(query),
-    mode: "insensitive" as const,
-  };
+  const contains = query && containsText(query);
   return {
     userId,
     // Nested under AND, because the search below has its own OR.

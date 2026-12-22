@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SearchForm } from "@/components/search-form";
 import { StatusBadge } from "@/components/status-badge";
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/dates";
@@ -91,26 +92,13 @@ export default async function InvoicesPage({
         </div>
       </div>
 
-      {/* A plain GET form: works without JavaScript and is linkable. */}
-      <form action="/invoices" role="search" className="flex gap-2">
-        {status && <input type="hidden" name="status" value={status} />}
-        <input
-          key={query}
-          type="search"
-          name="q"
-          defaultValue={query}
-          maxLength={100}
-          aria-label="Search invoices"
-          placeholder="Search by number, client, or company"
-          className="w-full max-w-sm rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:focus:border-zinc-100 dark:focus:ring-zinc-100/10"
-        />
-        <button
-          type="submit"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-        >
-          Search
-        </button>
-      </form>
+      <SearchForm
+        action="/invoices"
+        query={query}
+        label="Search invoices"
+        placeholder="Search by number, client, or company"
+        keep={{ status }}
+      />
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
         {statuses.map((option) => {
