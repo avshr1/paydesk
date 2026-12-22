@@ -5,22 +5,66 @@ import { InvoiceStatus } from "@/generated/prisma/enums";
 import { formatDate } from "@/lib/dates";
 import { filterHref, parseInvoiceFilters } from "@/lib/invoice-filters";
 import { formatStatus } from "@/lib/invoice-format";
-import { listInvoices } from "@/lib/invoices";
+import { listInvoicePage } from "@/lib/invoices";
 import { formatCents } from "@/lib/money";
+import { parsePage } from "@/lib/pagination";
 import { requireUserId } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Invoices · Paydesk" };
 
 const statuses = [undefined, ...Object.values(InvoiceStatus)] as const;
 
+const pageLinkClass =
+  "rounded-lg border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900";
+
+function Pagination({
+  page,
+  pageCount,
+  total,
+  hrefFor,
+}: {
+  page: number;
+  pageCount: number;
+  total: number;
+  hrefFor: (page: number) => string;
+}) {
+  return (
+    <nav
+      aria-label="Pages"
+      className="flex items-center justify-between gap-4 text-sm"
+    >
+      <p className="text-zinc-600 dark:text-zinc-400">
+        Page {page} of {pageCount} · {total} invoices
+      </p>
+      <div className="flex gap-2">
+        {page > 1 && (
+          <Link href={hrefFor(page - 1)} className={pageLinkClass}>
+            Previous
+          </Link>
+        )}
+        {page < pageCount && (
+          <Link href={hrefFor(page + 1)} className={pageLinkClass}>
+            Next
+          </Link>
+        )}
+      </div>
+    </nav>
+  );
+}
+
 export default async function InvoicesPage({
   searchParams,
 }: PageProps<"/invoices">) {
-  const filters = parseInvoiceFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseInvoiceFilters(params);
   const { status, query } = filters;
   const isFiltered = Boolean(status || query);
   const userId = await requireUserId();
-  const invoices = await listInvoices(userId, filters);
+  const { invoices, total, page, pageCount } = await listInvoicePage(
+    userId,
+    filters,
+    parsePage(params.page),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -28,7 +72,8 @@ export default async function InvoicesPage({
         <h1 className="text-2xl font-semibold">Invoices</h1>
         <div className="flex items-center gap-3">
           {invoices.length > 0 && (
-            // A plain link: it downloads a file. Exports what's shown.
+            // A plain link: it downloads a file. Exports every page of what's
+            // shown.
             <a
               href={filterHref("/invoices/export", filters)}
               download
@@ -122,6 +167,15 @@ export default async function InvoicesPage({
             </li>
           ))}
         </ul>
+      )}
+
+      {pageCount > 1 && (
+        <Pagination
+          page={page}
+          pageCount={pageCount}
+          total={total}
+          hrefFor={(target) => filterHref("/invoices", filters, target)}
+        />
       )}
     </div>
   );

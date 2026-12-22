@@ -1,14 +1,28 @@
 import { db } from "@/lib/db";
 import { invoiceWhere, type InvoiceFilters } from "@/lib/invoice-filters";
+import { pageWindow } from "@/lib/pagination";
 
 // Every query is scoped to the owner, like src/lib/clients.ts.
 
-export function listInvoices(userId: string, filters: InvoiceFilters = {}) {
-  return db.invoice.findMany({
-    where: invoiceWhere(userId, filters),
-    orderBy: { createdAt: "desc" },
+// One page of the invoice list, newest first, plus what's needed to link
+// to the other pages.
+export async function listInvoicePage(
+  userId: string,
+  filters: InvoiceFilters,
+  requestedPage: number,
+) {
+  const where = invoiceWhere(userId, filters);
+  const total = await db.invoice.count({ where });
+  const { page, pageCount, skip, take } = pageWindow(requestedPage, total);
+  const invoices = await db.invoice.findMany({
+    where,
+    // id breaks ties, so no invoice is skipped or repeated between pages.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: { client: { select: { name: true } } },
+    skip,
+    take,
   });
+  return { invoices, total, page, pageCount };
 }
 
 export function getInvoice(userId: string, invoiceId: string) {
