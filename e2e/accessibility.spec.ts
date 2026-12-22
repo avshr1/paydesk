@@ -22,7 +22,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("public pages", async ({ page }) => {
-      for (const path of ["/", "/login", "/signup"]) {
+      for (const path of ["/", "/login", "/signup", "/no-such-page"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
