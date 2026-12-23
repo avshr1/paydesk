@@ -28,11 +28,23 @@ const emptyRow = (): Row => ({
   unitPrice: "",
 });
 
-function FieldError({ messages }: { messages?: string[] }) {
+function FieldError({ id, messages }: { id?: string; messages?: string[] }) {
   if (!messages?.length) return null;
   return (
-    <p className="text-sm text-red-600 dark:text-red-400">{messages[0]}</p>
+    <p id={id} className="text-sm text-red-600 dark:text-red-400">
+      {messages[0]}
+    </p>
   );
+}
+
+// Marks a field invalid and links it to its FieldError, so screen readers
+// read the message out with the field.
+function errorProps(id: string, messages?: string[]) {
+  const invalid = Boolean(messages?.length);
+  return {
+    "aria-invalid": invalid,
+    "aria-describedby": invalid ? id : undefined,
+  };
 }
 
 type InvoiceFormProps = {
@@ -122,7 +134,7 @@ export function InvoiceForm({
             id="clientId"
             name="clientId"
             defaultValue={values.clientId}
-            aria-invalid={Boolean(errors.clientId)}
+            {...errorProps("clientId-error", errors.clientId)}
             className={inputClass}
           >
             <option value="">Choose a client…</option>
@@ -132,7 +144,7 @@ export function InvoiceForm({
               </option>
             ))}
           </select>
-          <FieldError messages={errors.clientId} />
+          <FieldError id="clientId-error" messages={errors.clientId} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="issueDate" className="text-sm font-medium">
@@ -143,10 +155,10 @@ export function InvoiceForm({
             name="issueDate"
             type="date"
             defaultValue={values.issueDate}
-            aria-invalid={Boolean(errors.issueDate)}
+            {...errorProps("issueDate-error", errors.issueDate)}
             className={inputClass}
           />
-          <FieldError messages={errors.issueDate} />
+          <FieldError id="issueDate-error" messages={errors.issueDate} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="dueDate" className="text-sm font-medium">
@@ -157,10 +169,10 @@ export function InvoiceForm({
             name="dueDate"
             type="date"
             defaultValue={values.dueDate}
-            aria-invalid={Boolean(errors.dueDate)}
+            {...errorProps("dueDate-error", errors.dueDate)}
             className={inputClass}
           />
-          <FieldError messages={errors.dueDate} />
+          <FieldError id="dueDate-error" messages={errors.dueDate} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="taxRate" className="text-sm font-medium">
@@ -172,10 +184,10 @@ export function InvoiceForm({
             inputMode="decimal"
             value={taxRate}
             onChange={(event) => setTaxRate(event.target.value)}
-            aria-invalid={Boolean(errors.taxRate)}
+            {...errorProps("taxRate-error", errors.taxRate)}
             className={inputClass}
           />
-          <FieldError messages={errors.taxRate} />
+          <FieldError id="taxRate-error" messages={errors.taxRate} />
         </div>
       </div>
 
@@ -190,6 +202,7 @@ export function InvoiceForm({
         {rows.map((row, index) => {
           const error = (field: string) =>
             errors[`lineItems.${index}.${field}`];
+          const errorId = (field: string) => `line-${index}-${field}-error`;
           return (
             <div
               key={row.key}
@@ -203,10 +216,13 @@ export function InvoiceForm({
                   onChange={(e) =>
                     updateRow(row.key, "description", e.target.value)
                   }
-                  aria-invalid={Boolean(error("description"))}
+                  {...errorProps(errorId("description"), error("description"))}
                   className={inputClass}
                 />
-                <FieldError messages={error("description")} />
+                <FieldError
+                  id={errorId("description")}
+                  messages={error("description")}
+                />
               </div>
               <div>
                 <input
@@ -216,10 +232,16 @@ export function InvoiceForm({
                   onChange={(e) =>
                     updateRow(row.key, "quantity", e.target.value)
                   }
-                  aria-invalid={Boolean(error("quantityHundredths"))}
+                  {...errorProps(
+                    errorId("quantityHundredths"),
+                    error("quantityHundredths"),
+                  )}
                   className={inputClass}
                 />
-                <FieldError messages={error("quantityHundredths")} />
+                <FieldError
+                  id={errorId("quantityHundredths")}
+                  messages={error("quantityHundredths")}
+                />
               </div>
               <div>
                 <input
@@ -230,10 +252,16 @@ export function InvoiceForm({
                   onChange={(e) =>
                     updateRow(row.key, "unitPrice", e.target.value)
                   }
-                  aria-invalid={Boolean(error("unitPriceCents"))}
+                  {...errorProps(
+                    errorId("unitPriceCents"),
+                    error("unitPriceCents"),
+                  )}
                   className={inputClass}
                 />
-                <FieldError messages={error("unitPriceCents")} />
+                <FieldError
+                  id={errorId("unitPriceCents")}
+                  messages={error("unitPriceCents")}
+                />
               </div>
               <span className="self-center text-right text-sm tabular-nums">
                 {preview
@@ -291,9 +319,10 @@ export function InvoiceForm({
           rows={3}
           defaultValue={values.notes}
           placeholder="Payment terms, thank-you note…"
+          {...errorProps("notes-error", errors.notes)}
           className={inputClass}
         />
-        <FieldError messages={errors.notes} />
+        <FieldError id="notes-error" messages={errors.notes} />
       </div>
 
       <div className="flex items-center gap-3">
