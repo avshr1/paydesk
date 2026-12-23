@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { parseHundredths } from "@/lib/money";
+import {
+  formatCents,
+  MAX_AMOUNT_CENTS,
+  parseHundredths,
+  TOTAL_TOO_LARGE,
+  totalsWithinLimit,
+} from "@/lib/money";
 
 // Parses typed amounts like "1.5" or "1,200.00" into integer hundredths.
 const hundredths = (label: string) =>
@@ -21,9 +27,19 @@ const datesSchema = z.object({ issueDate: isoDate, dueDate: isoDate });
 export const lineItemSchema = z.object({
   description: z.string().trim().min(1, "Description is required").max(500),
   quantityHundredths: hundredths("Quantity").pipe(
-    z.number().positive("Quantity must be more than 0"),
+    z
+      .number()
+      .positive("Quantity must be more than 0")
+      .max(10_000_000, "Quantity can't be more than 100,000"),
   ),
-  unitPriceCents: hundredths("Unit price"),
+  unitPriceCents: hundredths("Unit price").pipe(
+    z
+      .number()
+      .max(
+        MAX_AMOUNT_CENTS,
+        `Unit price can't be more than ${formatCents(MAX_AMOUNT_CENTS)}`,
+      ),
+  ),
 });
 
 export const invoiceSchema = z
@@ -52,6 +68,11 @@ export const invoiceSchema = z
     // Check the dates as soon as both are valid, even if other fields have
     // errors, so the user sees every problem at once.
     when: ({ value }) => datesSchema.safeParse(value).success,
-  });
+  })
+  .refine(
+    ({ lineItems, taxRateBps }) =>
+      totalsWithinLimit(lineItems, taxRateBps) !== null,
+    { message: TOTAL_TOO_LARGE, path: ["lineItems"] },
+  );
 
 export type InvoiceInput = z.infer<typeof invoiceSchema>;

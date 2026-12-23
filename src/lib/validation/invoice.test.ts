@@ -108,3 +108,41 @@ describe("invoiceSchema", () => {
     );
   });
 });
+
+describe("invoiceSchema limits", () => {
+  const withLine = (quantity: string, price: string, taxRateBps = "0") => ({
+    ...valid,
+    taxRateBps,
+    lineItems: [
+      {
+        description: "Work",
+        quantityHundredths: quantity,
+        unitPriceCents: price,
+      },
+    ],
+  });
+
+  it("allows a total of exactly the limit", () => {
+    expect(firstError(withLine("1", "999,999.99"))).toBeNull();
+  });
+
+  it("rejects a total over the limit, including through tax", () => {
+    const tooLarge = {
+      path: ["lineItems"],
+      message: "The total can't be more than $999,999.99",
+    };
+    expect(firstError(withLine("2", "600000"))).toMatchObject(tooLarge);
+    expect(firstError(withLine("1", "999,999.99", "1"))).toMatchObject(
+      tooLarge,
+    );
+  });
+
+  it("rejects a huge quantity or price, even when the total is zero", () => {
+    expect(firstError(withLine("999999999999", "0"))).toMatchObject({
+      path: ["lineItems", 0, "quantityHundredths"],
+    });
+    expect(firstError(withLine("0.01", "1000000"))).toMatchObject({
+      path: ["lineItems", 0, "unitPriceCents"],
+    });
+  });
+});

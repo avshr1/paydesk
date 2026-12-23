@@ -53,6 +53,25 @@ export function calculateTotals(
   return { lineAmountsCents, subtotalCents, taxCents, totalCents };
 }
 
+// $999,999.99: the most Stripe accepts in one USD card payment, and well
+// within what the database's integer columns can hold.
+export const MAX_AMOUNT_CENTS = 99_999_999;
+
+// Like calculateTotals, but null when the total is over the limit. For typed
+// input, which can be large enough to make calculateTotals throw.
+export function totalsWithinLimit(
+  lineItems: LineItemInput[],
+  taxRateBps: number,
+): InvoiceTotals | null {
+  try {
+    const totals = calculateTotals(lineItems, taxRateBps);
+    return totals.totalCents <= MAX_AMOUNT_CENTS ? totals : null;
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
 // Parses a user-typed amount like "12", "12.5", or "1,234.56" into an integer
 // number of hundredths (cents for money, hundredths for quantities).
 export function parseHundredths(input: string): number | null {
@@ -72,3 +91,5 @@ export function formatCents(cents: number, currency = "usd"): string {
     currency: currency.toUpperCase(),
   }).format(cents / 100);
 }
+
+export const TOTAL_TOO_LARGE = `The total can't be more than ${formatCents(MAX_AMOUNT_CENTS)}`;

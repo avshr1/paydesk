@@ -4,6 +4,7 @@ import {
   formatCents,
   lineAmountCents,
   parseHundredths,
+  totalsWithinLimit,
 } from "@/lib/money";
 
 describe("lineAmountCents", () => {
@@ -111,5 +112,24 @@ describe("formatCents", () => {
   it("formats cents as dollars", () => {
     expect(formatCents(123456)).toBe("$1,234.56");
     expect(formatCents(5)).toBe("$0.05");
+  });
+});
+
+describe("totalsWithinLimit", () => {
+  it("matches calculateTotals up to the limit, then gives null", () => {
+    const line = (unitPriceCents: number) => [
+      { quantityHundredths: 100, unitPriceCents },
+    ];
+    expect(totalsWithinLimit(line(99_999_999), 0)).toEqual(
+      calculateTotals(line(99_999_999), 0),
+    );
+    expect(totalsWithinLimit(line(100_000_000), 0)).toBeNull();
+  });
+
+  it("gives null instead of throwing for numbers too big to add up", () => {
+    const huge = parseHundredths("999999999999")!;
+    const lines = [{ quantityHundredths: huge, unitPriceCents: huge }];
+    expect(() => calculateTotals(lines, 0)).toThrow(RangeError);
+    expect(totalsWithinLimit(lines, 0)).toBeNull();
   });
 });

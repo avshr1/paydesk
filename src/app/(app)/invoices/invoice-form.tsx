@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
-import { calculateTotals, formatCents, parseHundredths } from "@/lib/money";
+import {
+  formatCents,
+  parseHundredths,
+  TOTAL_TOO_LARGE,
+  totalsWithinLimit,
+} from "@/lib/money";
 import type {
   InvoiceFormState,
   InvoiceFormValues,
@@ -70,14 +75,21 @@ export function InvoiceForm({
       ),
     );
 
-  // Preview only. The server recalculates the real totals on save.
-  const preview = calculateTotals(
+  // Preview only. The server recalculates the real totals on save. Null when
+  // the total is over the limit.
+  const preview = totalsWithinLimit(
     rows.map((row) => ({
       quantityHundredths: parseHundredths(row.quantity) ?? 0,
       unitPriceCents: parseHundredths(row.unitPrice) ?? 0,
     })),
     Math.min(parseHundredths(taxRate) ?? 0, 10_000),
   );
+
+  // The live total knows best whether it's too large, so ignore that message
+  // from the last save once the amounts have been fixed.
+  const lineItemsError = preview
+    ? errors.lineItems?.filter((message) => message !== TOTAL_TOO_LARGE)
+    : [TOTAL_TOO_LARGE];
 
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
@@ -224,7 +236,9 @@ export function InvoiceForm({
                 <FieldError messages={error("unitPriceCents")} />
               </div>
               <span className="self-center text-right text-sm tabular-nums">
-                {formatCents(preview.lineAmountsCents[index] ?? 0)}
+                {preview
+                  ? formatCents(preview.lineAmountsCents[index] ?? 0)
+                  : "—"}
               </span>
               <button
                 type="button"
@@ -240,7 +254,7 @@ export function InvoiceForm({
             </div>
           );
         })}
-        <FieldError messages={errors.lineItems} />
+        <FieldError messages={lineItemsError} />
         <button
           type="button"
           onClick={() => setRows((current) => [...current, emptyRow()])}
@@ -253,17 +267,17 @@ export function InvoiceForm({
       <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
         <dt className="text-zinc-600 dark:text-zinc-400">Subtotal</dt>
         <dd className="text-right tabular-nums">
-          {formatCents(preview.subtotalCents)}
+          {preview ? formatCents(preview.subtotalCents) : "—"}
         </dd>
         <dt className="text-zinc-600 dark:text-zinc-400">Tax</dt>
         <dd className="text-right tabular-nums">
-          {formatCents(preview.taxCents)}
+          {preview ? formatCents(preview.taxCents) : "—"}
         </dd>
         <dt className="border-t border-zinc-200 pt-2 font-medium dark:border-zinc-800">
           Total
         </dt>
         <dd className="border-t border-zinc-200 pt-2 text-right font-semibold tabular-nums dark:border-zinc-800">
-          {formatCents(preview.totalCents)}
+          {preview ? formatCents(preview.totalCents) : "—"}
         </dd>
       </dl>
 
