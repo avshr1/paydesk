@@ -57,6 +57,9 @@ export function calculateTotals(
 // within what the database's integer columns can hold.
 export const MAX_AMOUNT_CENTS = 99_999_999;
 
+// $0.50: the least Stripe accepts. A smaller invoice couldn't be paid online.
+export const MIN_PAYABLE_CENTS = 50;
+
 // Like calculateTotals, but null when the total is over the limit. For typed
 // input, which can be large enough to make calculateTotals throw.
 export function totalsWithinLimit(

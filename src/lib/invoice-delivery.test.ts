@@ -72,6 +72,17 @@ describe("deliverInvoice", () => {
     });
   });
 
+  it.each([0, 49])("won't send an invoice for %i cents", async (cents) => {
+    mocks.findFirst.mockResolvedValue({ ...draft, totalCents: cents });
+
+    expect(await deliverInvoice("user_1", "inv_1")).toMatchObject({
+      status: "failed",
+      error: expect.stringContaining("at least $0.50"),
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
   it("keeps the invoice a draft and logs the error when email fails", async () => {
     mocks.sendEmail.mockResolvedValue({ ok: false, error: "Service down" });
 

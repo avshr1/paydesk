@@ -84,6 +84,16 @@ describe("createCheckoutForToken", () => {
     });
   });
 
+  it("doesn't ask Stripe for less than it accepts", async () => {
+    mocks.getPublicInvoice.mockResolvedValue({ ...invoice, totalCents: 49 });
+
+    expect(await createCheckoutForToken("tok")).toMatchObject({
+      status: "error",
+      error: expect.stringContaining("too small"),
+    });
+    expect(mocks.createSession).not.toHaveBeenCalled();
+  });
+
   it("returns a friendly error if Stripe fails", async () => {
     mocks.createSession.mockRejectedValue(new Error("Stripe is down"));
     vi.spyOn(console, "error").mockImplementation(() => {});

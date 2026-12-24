@@ -7,11 +7,14 @@ import { db } from "@/lib/db";
 import { sendEmail, type SendResult } from "@/lib/email";
 import { buildInvoiceEmail } from "@/lib/emails/invoice-email";
 import { env } from "@/lib/env";
+import { formatCents, MIN_PAYABLE_CENTS } from "@/lib/money";
 
 export type DeliveryResult =
   | { status: "sent" }
   | { status: "not_found" }
   | { status: "failed"; error: string };
+
+const TOO_SMALL = `The total must be at least ${formatCents(MIN_PAYABLE_CENTS)}, the smallest card payment. Edit the draft first.`;
 
 export function publicInvoiceUrl(publicToken: string): string {
   return new URL(`/i/${publicToken}`, env.APP_URL).toString();
@@ -65,6 +68,9 @@ export async function deliverInvoice(
   if (!invoice) return { status: "not_found" };
   if (invoice.status !== InvoiceStatus.DRAFT) {
     return { status: "failed", error: "This invoice has already been sent." };
+  }
+  if (invoice.totalCents < MIN_PAYABLE_CENTS) {
+    return { status: "failed", error: TOO_SMALL };
   }
 
   const result = await emailInvoice(invoice);

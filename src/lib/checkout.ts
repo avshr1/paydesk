@@ -1,6 +1,7 @@
 import { InvoiceStatus } from "@/generated/prisma/enums";
 import { env } from "@/lib/env";
 import { getPublicInvoice } from "@/lib/invoices";
+import { MIN_PAYABLE_CENTS } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 
 export type CheckoutResult =
@@ -19,6 +20,13 @@ export async function createCheckoutForToken(
 
   if (invoice.status === InvoiceStatus.PAID) {
     return { status: "error", error: "This invoice has already been paid." };
+  }
+  // Can't be sent any more, but older invoices might be this small.
+  if (invoice.totalCents < MIN_PAYABLE_CENTS) {
+    return {
+      status: "error",
+      error: "This total is too small to pay by card. Contact the sender.",
+    };
   }
   if (!stripe) {
     return {
