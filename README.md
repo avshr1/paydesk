@@ -27,7 +27,7 @@ Screenshots are generated from demo data with `npm run screenshots`.
 - **Clients**: create, edit, archive, and list clients, with what each one owes
 - **Invoices**: multiple line items, tax, due dates, and notes, with totals calculated on the server
 - **Statuses**: Draft → Sent → Paid, plus Overdue
-- **Email delivery**: send clients a link to a public invoice page
+- **Email delivery**: send clients a link to a public invoice page, or share the link yourself
 - **Online payments**: Stripe Checkout, with a webhook that marks the invoice paid
 - **PDF export**: download any invoice as a PDF
 - **Dashboard**: paid, outstanding, and overdue totals, plus monthly revenue

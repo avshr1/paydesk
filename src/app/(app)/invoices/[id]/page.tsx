@@ -16,6 +16,7 @@ import {
   deleteInvoice,
   duplicate,
   markPaid,
+  markSent,
   markUnpaid,
   resendInvoiceEmail,
   sendInvoice,
@@ -84,6 +85,11 @@ export default async function InvoicePage({
                 Edit draft
               </Link>
               <SendInvoiceForm
+                mode="mark"
+                action={markSent.bind(null, invoice.id)}
+                clientEmail={invoice.client.email}
+              />
+              <SendInvoiceForm
                 action={sendInvoice.bind(null, invoice.id)}
                 clientEmail={invoice.client.email}
               />
@@ -91,7 +97,7 @@ export default async function InvoicePage({
           )}
           {(invoice.status === "SENT" || invoice.status === "OVERDUE") && (
             <SendInvoiceForm
-              resend
+              mode="resend"
               action={resendInvoiceEmail.bind(null, invoice.id)}
               clientEmail={invoice.client.email}
             />

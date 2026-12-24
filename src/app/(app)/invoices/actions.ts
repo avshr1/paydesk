@@ -7,7 +7,11 @@ import { InvoiceStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { parseDateOnly } from "@/lib/dates";
 import { createDraftInvoice, duplicateInvoice } from "@/lib/draft-invoice";
-import { deliverInvoice, resendInvoice } from "@/lib/invoice-delivery";
+import {
+  deliverInvoice,
+  markInvoiceSent,
+  resendInvoice,
+} from "@/lib/invoice-delivery";
 import { isEditable } from "@/lib/invoice-status";
 import { markInvoicePaid, markInvoiceUnpaid } from "@/lib/manual-payment";
 import { calculateTotals } from "@/lib/money";
@@ -217,6 +221,20 @@ export async function sendInvoice(
   // A failed attempt is logged too, so refresh the page either way.
   revalidatePath(`/invoices/${invoiceId}`);
   revalidatePath("/invoices");
+  return result.status === "failed" ? { error: result.error } : {};
+}
+
+// No email: the freelancer shares the client link themselves.
+export async function markSent(invoiceId: string): Promise<SendInvoiceState> {
+  assertId(invoiceId);
+  const userId = await requireUserId();
+
+  const result = await markInvoiceSent(userId, invoiceId);
+  if (result.status === "not_found") notFound();
+
+  revalidatePath(`/invoices/${invoiceId}`);
+  revalidatePath("/invoices");
+  revalidatePath("/dashboard");
   return result.status === "failed" ? { error: result.error } : {};
 }
 

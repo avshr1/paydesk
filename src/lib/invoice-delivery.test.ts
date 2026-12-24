@@ -18,7 +18,7 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/email", () => ({ sendEmail: mocks.sendEmail }));
 
-const { deliverInvoice, publicInvoiceUrl, resendInvoice } =
+const { deliverInvoice, markInvoiceSent, publicInvoiceUrl, resendInvoice } =
   await import("@/lib/invoice-delivery");
 
 const draft = {
@@ -180,5 +180,54 @@ describe("resendInvoice", () => {
     expect(mocks.logCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({ status: "FAILED" }),
     });
+  });
+});
+
+describe("markInvoiceSent", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.findFirst.mockResolvedValue({ totalCents: 94178 });
+    mocks.updateMany.mockResolvedValue({ count: 1 } as never);
+  });
+
+  it("marks the user's own draft sent without emailing anyone", async () => {
+    expect(await markInvoiceSent("user_1", "inv_1", now)).toEqual({
+      status: "sent",
+    });
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "inv_1",
+        userId: "user_1",
+        status: "DRAFT",
+        totalCents: { gte: 50 },
+      },
+      data: { status: "SENT", sentAt: now },
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    expect(mocks.logCreate).not.toHaveBeenCalled();
+  });
+
+  it("reports an invoice that isn't a draft any more", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 0 } as never);
+
+    expect(await markInvoiceSent("user_1", "inv_1", now)).toEqual({
+      status: "failed",
+      error: "This invoice has already been sent.",
+    });
+  });
+
+  it("refuses a total too small to pay, and unknown invoices", async () => {
+    mocks.findFirst.mockResolvedValue({ totalCents: 0 });
+    expect(await markInvoiceSent("user_1", "inv_1", now)).toMatchObject({
+      status: "failed",
+    });
+
+    mocks.findFirst.mockResolvedValue(null);
+    expect(await markInvoiceSent("user_1", "inv_1", now)).toEqual({
+      status: "not_found",
+    });
+    expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -89,6 +89,37 @@ export async function deliverInvoice(
   return { status: "sent" };
 }
 
+// For freelancers who share the link themselves instead of having Paydesk
+// email it. Same rules as sending, and it locks the invoice the same way.
+export async function markInvoiceSent(
+  userId: string,
+  invoiceId: string,
+  now: Date = new Date(),
+): Promise<DeliveryResult> {
+  const invoice = await db.invoice.findFirst({
+    where: { id: invoiceId, userId },
+    select: { totalCents: true },
+  });
+  if (!invoice) return { status: "not_found" };
+  if (invoice.totalCents < MIN_PAYABLE_CENTS) {
+    return { status: "failed", error: TOO_SMALL };
+  }
+
+  const { count } = await db.invoice.updateMany({
+    where: {
+      id: invoiceId,
+      userId,
+      status: InvoiceStatus.DRAFT,
+      // Checked again in case the draft was edited in the meantime.
+      totalCents: { gte: MIN_PAYABLE_CENTS },
+    },
+    data: { status: InvoiceStatus.SENT, sentAt: now },
+  });
+  return count === 1
+    ? { status: "sent" }
+    : { status: "failed", error: "This invoice has already been sent." };
+}
+
 export const RESEND_WAIT_MINUTES = 5;
 
 // Sends the same email again, for a client who lost it. The invoice itself

@@ -4,36 +4,55 @@ import { useActionState } from "react";
 import { ConfirmButton } from "@/components/confirm-button";
 import type { SendInvoiceState } from "../actions";
 
+const secondary =
+  "rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900";
+const primary =
+  "rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
+
+// "send" emails a draft, "resend" emails a sent invoice again, and "mark"
+// only marks a draft as sent, for sharing the link yourself.
+const modes = {
+  send: {
+    label: "Send invoice",
+    className: primary,
+    confirm: (email: string) =>
+      `Email this invoice to ${email}? It can't be edited after it's sent.`,
+  },
+  resend: {
+    label: "Resend email",
+    className: secondary,
+    confirm: (email: string) => `Email this invoice to ${email} again?`,
+  },
+  mark: {
+    label: "Mark as sent",
+    className: secondary,
+    confirm: () =>
+      "Mark this invoice as sent without emailing it? You'll get a link to share with your client. It can't be edited after this.",
+  },
+};
+
 export function SendInvoiceForm({
   action,
   clientEmail,
-  resend = false,
+  mode = "send",
 }: {
   action: (
     state: SendInvoiceState,
     formData: FormData,
   ) => Promise<SendInvoiceState>;
   clientEmail: string;
-  // Emailing an invoice that was already sent, so a quieter button.
-  resend?: boolean;
+  mode?: keyof typeof modes;
 }) {
   const [state, formAction] = useActionState(action, {});
+  const { label, className, confirm } = modes[mode];
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-2">
       <ConfirmButton
-        confirmMessage={
-          resend
-            ? `Email this invoice to ${clientEmail} again?`
-            : `Email this invoice to ${clientEmail}? It can't be edited after it's sent.`
-        }
-        className={
-          resend
-            ? "rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
-            : "rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        }
+        confirmMessage={confirm(clientEmail)}
+        className={className}
       >
-        {resend ? "Resend email" : "Send invoice"}
+        {label}
       </ConfirmButton>
       {state.sent && (
         <p
