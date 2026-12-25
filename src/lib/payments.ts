@@ -64,10 +64,12 @@ export async function handleStripeEvent(
       return "processed";
     }
 
+    // Any status but PAID, even DRAFT: the invoice may have gone back to draft
+    // while the client had the payment page open, and it's been paid in full.
     const marked = await tx.invoice.updateMany({
       where: {
         id: invoice.id,
-        status: { in: [InvoiceStatus.SENT, InvoiceStatus.OVERDUE] },
+        status: { not: InvoiceStatus.PAID },
       },
       data: {
         status: InvoiceStatus.PAID,

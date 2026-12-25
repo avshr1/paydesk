@@ -66,7 +66,7 @@ describe("handleStripeEvent", () => {
       },
     });
     expect(tx.invoice.updateMany).toHaveBeenCalledWith({
-      where: { id: "inv_1", status: { in: ["SENT", "OVERDUE"] } },
+      where: { id: "inv_1", status: { not: "PAID" } },
       data: { status: "PAID", paidAt: new Date(1_794_000_000 * 1000) },
     });
   });
