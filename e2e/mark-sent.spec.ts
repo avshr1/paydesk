@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import pg from "pg";
 
 test("mark an invoice as sent and share the link yourself", async ({
   page,
@@ -57,8 +58,48 @@ test("mark an invoice as sent and share the link yourself", async ({
   await expect(
     client.getByRole("button", { name: "Pay $250.00" }),
   ).toBeVisible();
-  await context.close();
 
   await page.goto("/dashboard");
   await expect(page.getByRole("main")).toContainText("$250.00");
+
+  // A mistake can be undone: the link stops working and edits are back.
+  await page.goto(invoiceUrl);
+  const backToDraft = page.getByRole("button", { name: "Back to draft" });
+  await backToDraft.click();
+  await expect(status).toHaveText("Draft");
+  await expect(backToDraft).toHaveCount(0);
+  expect((await client.goto(link!))?.status()).toBe(404);
+
+  await page.getByRole("link", { name: "Edit draft" }).click();
+  await page.getByLabel("Line 1 unit price").fill("300");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(invoiceUrl);
+
+  // Sending it again brings the same link back, with the new total.
+  await markSent.click();
+  await expect(status).toHaveText("Sent");
+  await client.goto(link!);
+  await expect(
+    client.getByRole("button", { name: "Pay $300.00" }),
+  ).toBeVisible();
+  await context.close();
+
+  // Once the client has been emailed, it stays locked.
+  if (process.env.DATABASE_URL) {
+    const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await db.connect();
+    await db.query(
+      `INSERT INTO "EmailLog" (id, "invoiceId", type, "to", status)
+       VALUES ($1, $2, 'REMINDER', 'grace@example.com', 'SENT')`,
+      [`log_${Date.now()}`, new URL(invoiceUrl).pathname.split("/").pop()],
+    );
+    await db.end();
+    // Still on screen from before the email, but the server refuses.
+    await backToDraft.click();
+    await expect(backToDraft).toHaveCount(0);
+    await expect(status).toHaveText("Sent");
+    await expect(
+      page.getByRole("region", { name: "Email history" }),
+    ).toBeVisible();
+  }
 });

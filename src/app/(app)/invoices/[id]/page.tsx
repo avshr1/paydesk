@@ -13,6 +13,7 @@ import { formatCents } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
 import { getUserTimeZone } from "@/lib/user-timezone";
 import {
+  backToDraft,
   deleteInvoice,
   duplicate,
   markPaid,
@@ -39,6 +40,13 @@ export default async function InvoicePage({
 
   // Paid with no card payment on record: marked paid by hand.
   const paidByHand = invoice.status === "PAID" && invoice.payments.length === 0;
+
+  // "Mark as sent" can be undone until the client has been emailed. The rule
+  // itself is enforced by returnToDraft.
+  const canReturnToDraft =
+    (invoice.status === "SENT" || invoice.status === "OVERDUE") &&
+    invoice.payments.length === 0 &&
+    !invoice.emailLogs.some((log) => log.status === "SENT");
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -109,6 +117,16 @@ export default async function InvoicePage({
                 className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
               >
                 Mark as paid
+              </ConfirmButton>
+            </form>
+          )}
+          {canReturnToDraft && (
+            <form action={backToDraft.bind(null, invoice.id)}>
+              <ConfirmButton
+                confirmMessage={`Move ${invoice.number} back to draft? You can edit it again, and the client link stops working until you send it.`}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              >
+                Back to draft
               </ConfirmButton>
             </form>
           )}
@@ -220,7 +238,7 @@ export default async function InvoicePage({
         </section>
       )}
 
-      {isEditable(invoice.status) && (
+      {isEditable(invoice.status) && invoice.payments.length === 0 && (
         <form action={deleteInvoice.bind(null, invoice.id)}>
           <ConfirmButton
             confirmMessage={`Delete draft ${invoice.number}? This can't be undone.`}

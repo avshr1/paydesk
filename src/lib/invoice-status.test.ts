@@ -14,13 +14,14 @@ describe("canTransition", () => {
     ["SENT", "PAID"],
     ["SENT", "OVERDUE"],
     ["OVERDUE", "PAID"],
+    ["SENT", "DRAFT"],
+    ["OVERDUE", "DRAFT"],
   ] as const)("allows %s → %s", (from, to) => {
     expect(canTransition(from, to)).toBe(true);
   });
 
   it.each([
     ["DRAFT", "PAID"],
-    ["SENT", "DRAFT"],
     ["OVERDUE", "SENT"],
     ["PAID", "SENT"],
     ["PAID", "DRAFT"],

@@ -18,8 +18,13 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/email", () => ({ sendEmail: mocks.sendEmail }));
 
-const { deliverInvoice, markInvoiceSent, publicInvoiceUrl, resendInvoice } =
-  await import("@/lib/invoice-delivery");
+const {
+  deliverInvoice,
+  markInvoiceSent,
+  publicInvoiceUrl,
+  resendInvoice,
+  returnToDraft,
+} = await import("@/lib/invoice-delivery");
 
 const draft = {
   number: "INV-0001",
@@ -229,5 +234,31 @@ describe("markInvoiceSent", () => {
       status: "not_found",
     });
     expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("returnToDraft", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("only touches the user's unpaid invoice that nobody was emailed", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 1 } as never);
+
+    expect(await returnToDraft("user_1", "inv_1")).toBe(true);
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "inv_1",
+        userId: "user_1",
+        status: { in: ["SENT", "OVERDUE"] },
+        emailLogs: { none: { status: "SENT" } },
+        payments: { none: {} },
+      },
+      data: { status: "DRAFT", sentAt: null },
+    });
+  });
+
+  it("reports when nothing matched", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 0 } as never);
+
+    expect(await returnToDraft("user_1", "inv_1")).toBe(false);
   });
 });

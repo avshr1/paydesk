@@ -26,6 +26,7 @@ Clients view invoices at `/i/{publicToken}`, a cryptographically random string, 
 
 Only draft invoices can be edited. Clients with invoices are archived, not deleted.
 **Why:** Financial records must stay consistent with what the client was emailed.
+**Exception:** An invoice marked as sent by hand can go back to draft, as long as Paydesk never emailed the client about it and no card payment exists. If the client pays in full on a payment page they already had open, the invoice still becomes paid.
 
 ## 6. JWT sessions
 

@@ -11,6 +11,7 @@ import {
   deliverInvoice,
   markInvoiceSent,
   resendInvoice,
+  returnToDraft,
 } from "@/lib/invoice-delivery";
 import { isEditable } from "@/lib/invoice-status";
 import { markInvoicePaid, markInvoiceUnpaid } from "@/lib/manual-payment";
@@ -199,7 +200,12 @@ export async function deleteInvoice(invoiceId: string) {
   const userId = await requireUserId();
 
   const { count } = await db.invoice.deleteMany({
-    where: { id: invoiceId, userId, status: InvoiceStatus.DRAFT },
+    where: {
+      id: invoiceId,
+      userId,
+      status: InvoiceStatus.DRAFT,
+      payments: { none: {} }, // payment records are never deleted
+    },
   });
   if (count === 0) notFound();
 
@@ -236,6 +242,20 @@ export async function markSent(invoiceId: string): Promise<SendInvoiceState> {
   revalidatePath("/invoices");
   revalidatePath("/dashboard");
   return result.status === "failed" ? { error: result.error } : {};
+}
+
+// Undoes markSent, as long as the client was never emailed.
+export async function backToDraft(invoiceId: string) {
+  assertId(invoiceId);
+  const userId = await requireUserId();
+
+  // The page hides the button when this isn't allowed. If the client was
+  // emailed after the page loaded, nothing changes and the refresh shows why.
+  await returnToDraft(userId, invoiceId);
+
+  revalidatePath(`/invoices/${invoiceId}`);
+  revalidatePath("/invoices");
+  revalidatePath("/dashboard");
 }
 
 // Payments received outside Paydesk (bank transfer, check, cash).

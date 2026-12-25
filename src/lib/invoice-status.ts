@@ -1,10 +1,11 @@
 import { InvoiceStatus } from "@/generated/prisma/enums";
 
-// Which status changes are allowed. PAID is final.
+// Which status changes are allowed. PAID is final. Going back to DRAFT has
+// extra conditions; see returnToDraft in src/lib/invoice-delivery.ts.
 const transitions: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
   DRAFT: [InvoiceStatus.SENT],
-  SENT: [InvoiceStatus.PAID, InvoiceStatus.OVERDUE],
-  OVERDUE: [InvoiceStatus.PAID],
+  SENT: [InvoiceStatus.PAID, InvoiceStatus.OVERDUE, InvoiceStatus.DRAFT],
+  OVERDUE: [InvoiceStatus.PAID, InvoiceStatus.DRAFT],
   PAID: [],
 };
 
