@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateTotals,
   formatCents,
+  fromHundredths,
   lineAmountCents,
   parseHundredths,
   totalsWithinLimit,
@@ -131,5 +132,15 @@ describe("totalsWithinLimit", () => {
     const lines = [{ quantityHundredths: huge, unitPriceCents: huge }];
     expect(() => calculateTotals(lines, 0)).toThrow(RangeError);
     expect(totalsWithinLimit(lines, 0)).toBeNull();
+  });
+});
+
+describe("fromHundredths", () => {
+  it("round-trips through parseHundredths", () => {
+    expect(fromHundredths(1250)).toBe("12.50");
+    expect(fromHundredths(1200)).toBe("12");
+    for (const value of [0, 5, 100, 825, 1250, 99_999_999]) {
+      expect(parseHundredths(fromHundredths(value))).toBe(value);
+    }
   });
 });

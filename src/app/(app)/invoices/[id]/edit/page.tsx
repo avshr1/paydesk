@@ -4,16 +4,12 @@ import { listClients } from "@/lib/clients";
 import { toDateInputValue } from "@/lib/dates";
 import { isEditable } from "@/lib/invoice-status";
 import { getInvoice } from "@/lib/invoices";
+import { fromHundredths } from "@/lib/money";
 import { requireUserId } from "@/lib/session";
 import { updateInvoice } from "../../actions";
 import { InvoiceForm } from "../../invoice-form";
 
 export const metadata: Metadata = { title: "Edit invoice · Paydesk" };
-
-// Shows "12.5" for 1250 hundredths, and "12" rather than "12.00".
-function fromHundredths(value: number) {
-  return (value / 100).toFixed(2).replace(/\.00$/, "");
-}
 
 export default async function EditInvoicePage({
   params,

@@ -40,3 +40,26 @@ test("adding and removing line items keeps your place", async ({ page }) => {
   await expect(page.getByLabel("Line 1 description")).toHaveValue("Design");
   await expect(page.getByLabel("Line 1 description")).toBeFocused();
 });
+
+test("a new invoice starts with your last tax rate and payment term", async ({
+  page,
+}) => {
+  await signUpWithClient(page);
+  await page.goto("/invoices/new");
+  await expect(page.getByLabel("Tax rate (%)")).toHaveValue("0");
+
+  await page.getByLabel("Issue date").fill("2026-11-01");
+  await page.getByLabel("Due date").fill("2026-12-01");
+  await page.getByLabel("Tax rate (%)").fill("8.25");
+  await page.getByLabel("Line 1 description").fill("Design");
+  await page.getByLabel("Line 1 unit price").fill("100");
+  await page.getByRole("button", { name: "Create invoice" }).click();
+  await expect(page).toHaveURL(/\/invoices\/(?!new$)[^/]+$/);
+
+  await page.goto("/invoices/new");
+  await expect(page.getByLabel("Tax rate (%)")).toHaveValue("8.25");
+  const issued = await page.getByLabel("Issue date").inputValue();
+  const due = await page.getByLabel("Due date").inputValue();
+  expect(issued > "2026-12-01").toBe(true);
+  expect((Date.parse(due) - Date.parse(issued)) / 86_400_000).toBe(30);
+});

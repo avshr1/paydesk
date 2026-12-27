@@ -96,3 +96,9 @@ export function formatCents(cents: number, currency = "usd"): string {
 }
 
 export const TOTAL_TOO_LARGE = `The total can't be more than ${formatCents(MAX_AMOUNT_CENTS)}`;
+
+// The reverse of parseHundredths, for filling in form fields: "12.50" for
+// 1250 hundredths, and "12" rather than "12.00".
+export function fromHundredths(value: number): string {
+  return (value / 100).toFixed(2).replace(/\.00$/, "");
+}
