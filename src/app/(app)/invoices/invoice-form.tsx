@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import {
   formatCents,
@@ -79,6 +79,24 @@ export function InvoiceForm({
       : [emptyRow()],
   );
   const [taxRate, setTaxRate] = useState(defaultValues.taxRate);
+
+  // Keyboard focus follows the rows: a new line is ready to type in, and
+  // removing one moves to its neighbour instead of losing your place.
+  const [addedKey, setAddedKey] = useState<number>();
+  const descriptions = useRef(new Map<number, HTMLInputElement>());
+
+  const addRow = () => {
+    const row = emptyRow();
+    setRows((current) => [...current, row]);
+    setAddedKey(row.key);
+  };
+
+  const removeRow = (index: number) => {
+    const neighbour = rows[index + 1] ?? rows[index - 1];
+    if (neighbour) descriptions.current.get(neighbour.key)?.focus();
+    const removedKey = rows[index]?.key;
+    setRows((current) => current.filter((row) => row.key !== removedKey));
+  };
 
   const updateRow = (key: number, field: keyof LineItemValues, value: string) =>
     setRows((current) =>
@@ -210,6 +228,14 @@ export function InvoiceForm({
             >
               <div className="col-span-2 sm:col-span-1">
                 <input
+                  ref={(input) => {
+                    const inputs = descriptions.current;
+                    if (input) inputs.set(row.key, input);
+                    return () => {
+                      inputs.delete(row.key);
+                    };
+                  }}
+                  autoFocus={row.key === addedKey}
                   aria-label={`Line ${index + 1} description`}
                   placeholder="Description"
                   value={row.description}
@@ -270,9 +296,7 @@ export function InvoiceForm({
               </span>
               <button
                 type="button"
-                onClick={() =>
-                  setRows((current) => current.filter((r) => r.key !== row.key))
-                }
+                onClick={() => removeRow(index)}
                 disabled={rows.length === 1}
                 aria-label={`Remove line ${index + 1}`}
                 className="self-center rounded p-1 text-zinc-500 hover:text-red-600 disabled:opacity-30 dark:text-zinc-400"
@@ -285,7 +309,7 @@ export function InvoiceForm({
         <FieldError messages={lineItemsError} />
         <button
           type="button"
-          onClick={() => setRows((current) => [...current, emptyRow()])}
+          onClick={addRow}
           className="w-fit text-sm font-medium underline"
         >
           + Add line item
