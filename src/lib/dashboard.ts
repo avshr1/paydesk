@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { statusWhere } from "@/lib/invoice-filters";
 import { revenueByMonth } from "@/lib/revenue";
 
-const { SENT, PAID, OVERDUE } = InvoiceStatus;
+const { DRAFT, SENT, PAID, OVERDUE } = InvoiceStatus;
 
 function sumInvoices(
   where: Parameters<typeof db.invoice.aggregate>[0]["where"],
@@ -22,18 +22,21 @@ export async function getDashboardSummary(
   userId: string,
   now: Date = new Date(),
 ) {
-  const [paid, outstanding, overdue, invoiceCount] = await Promise.all([
-    sumInvoices({ userId, status: PAID }),
-    sumInvoices({ userId, status: { in: [SENT, OVERDUE] } }),
-    sumInvoices({
-      userId,
-      ...statusWhere(OVERDUE, now),
-    }),
-    db.invoice.count({ where: { userId } }),
-  ]);
+  const [paid, outstanding, overdue, invoiceCount, draftCount] =
+    await Promise.all([
+      sumInvoices({ userId, status: PAID }),
+      sumInvoices({ userId, status: { in: [SENT, OVERDUE] } }),
+      sumInvoices({
+        userId,
+        ...statusWhere(OVERDUE, now),
+      }),
+      db.invoice.count({ where: { userId } }),
+      db.invoice.count({ where: { userId, status: DRAFT } }),
+    ]);
 
   return {
     invoiceCount,
+    draftCount,
     paidCents: paid._sum.totalCents ?? 0,
     paidCount: paid._count,
     outstandingCents: outstanding._sum.totalCents ?? 0,

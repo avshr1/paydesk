@@ -94,6 +94,21 @@ export default async function DashboardPage() {
             />
           </div>
 
+          {/* Drafts aren't in the totals above, so they're easy to forget. */}
+          {summary.draftCount > 0 && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              {summary.draftCount === 1
+                ? "1 draft hasn't been sent yet."
+                : `${summary.draftCount} drafts haven't been sent yet.`}{" "}
+              <Link
+                href="/invoices?status=DRAFT"
+                className="font-medium text-zinc-900 underline dark:text-zinc-100"
+              >
+                View drafts
+              </Link>
+            </p>
+          )}
+
           <section
             aria-labelledby="revenue"
             className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"
