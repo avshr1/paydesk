@@ -33,7 +33,10 @@ export default async function NewInvoicePage({
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Every invoice is billed to one of your clients.
         </p>
-        <Link href="/clients/new" className="text-sm font-medium underline">
+        <Link
+          href="/clients/new?then=invoice"
+          className="text-sm font-medium underline"
+        >
           Add a client
         </Link>
       </div>

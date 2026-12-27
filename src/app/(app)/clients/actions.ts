@@ -22,7 +22,10 @@ function readForm(formData: FormData) {
   ) as Record<Field, string>;
 }
 
+// `thenInvoice`: the user came here to bill someone, so go straight on to an
+// invoice for the new client.
 export async function createClient(
+  thenInvoice: boolean,
   _prev: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
@@ -34,9 +37,13 @@ export async function createClient(
     return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
-  await db.client.create({ data: { ...parsed.data, userId } });
+  const client = await db.client.create({
+    data: { ...parsed.data, userId },
+    select: { id: true },
+  });
 
   revalidatePath("/clients");
+  if (thenInvoice === true) redirect(`/invoices/new?client=${client.id}`);
   redirect("/clients");
 }
 
