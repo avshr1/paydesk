@@ -21,7 +21,17 @@ export default async function EditInvoicePage({
   if (!invoice) notFound();
   if (!isEditable(invoice.status)) redirect(`/invoices/${invoice.id}`);
 
-  const clients = await listClients(userId);
+  const clients = (await listClients(userId)).map(({ id, name }) => ({
+    id,
+    name,
+  }));
+  // Archived clients can't be picked, but this draft keeps the one it has.
+  if (invoice.client.archivedAt) {
+    clients.push({
+      id: invoice.clientId,
+      name: `${invoice.client.name} (archived)`,
+    });
+  }
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -30,7 +40,7 @@ export default async function EditInvoicePage({
       </h1>
       <InvoiceForm
         action={updateInvoice.bind(null, invoice.id)}
-        clients={clients.map(({ id, name }) => ({ id, name }))}
+        clients={clients}
         defaultValues={{
           clientId: invoice.clientId,
           issueDate: toDateInputValue(invoice.issueDate),

@@ -69,6 +69,7 @@ type Parsed =
 async function parseInvoice(
   userId: string,
   values: InvoiceFormValues,
+  currentClientId?: string,
 ): Promise<Parsed> {
   const result = invoiceSchema.safeParse({
     ...values,
@@ -89,9 +90,15 @@ async function parseInvoice(
     return { ok: false, state: { errors, values } };
   }
 
-  // The client must belong to this user and not be archived.
+  // The client must belong to this user and not be archived, except that a
+  // draft can keep the client it already has.
+  const { clientId } = result.data;
   const client = await db.client.findFirst({
-    where: { id: result.data.clientId, userId, archivedAt: null },
+    where: {
+      id: clientId,
+      userId,
+      ...(clientId !== currentClientId && { archivedAt: null }),
+    },
     select: { id: true },
   });
   if (!client) {
@@ -163,12 +170,12 @@ export async function updateInvoice(
 
   const existing = await db.invoice.findFirst({
     where: { id: invoiceId, userId },
-    select: { status: true },
+    select: { status: true, clientId: true },
   });
   if (!existing) notFound();
   if (!isEditable(existing.status)) return { message: LOCKED, values };
 
-  const parsed = await parseInvoice(userId, values);
+  const parsed = await parseInvoice(userId, values, existing.clientId);
   if (!parsed.ok) return parsed.state;
 
   const { lineItems, ...data } = invoiceData(parsed.data);
