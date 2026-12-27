@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { NavLink } from "@/components/nav-link";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
 import { getLoggedInUser } from "@/lib/session";
 import { logOut } from "./actions";
@@ -23,29 +24,14 @@ export default async function AppLayout({
             <Link href="/dashboard" className="font-semibold tracking-tight">
               Paydesk
             </Link>
-            <Link
-              href="/clients"
-              className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              Clients
-            </Link>
-            <Link
-              href="/invoices"
-              className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              Invoices
-            </Link>
+            <NavLink href="/clients">Clients</NavLink>
+            <NavLink href="/invoices">Invoices</NavLink>
           </nav>
           <div className="flex items-center gap-4">
             <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
               {user.email}
             </span>
-            <Link
-              href="/settings"
-              className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
-              Settings
-            </Link>
+            <NavLink href="/settings">Settings</NavLink>
             <form action={logOut}>
               <button
                 type="submit"
