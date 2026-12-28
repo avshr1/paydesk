@@ -33,6 +33,9 @@ export default defineConfig({
       DATABASE_POOL_MAX: "5",
       // Lets e2e/payment.spec.ts sign webhooks the way Stripe does.
       STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
+      // Not a real key: it makes the Pay button appear, but tests never
+      // press it.
+      STRIPE_SECRET_KEY: "sk_test_e2e_placeholder",
     },
   },
 });

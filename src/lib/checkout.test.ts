@@ -16,7 +16,7 @@ vi.mock("@/lib/stripe", () => ({
   },
 }));
 
-const { createCheckoutForToken } = await import("@/lib/checkout");
+const { canPayOnline, createCheckoutForToken } = await import("@/lib/checkout");
 
 const invoice = {
   id: "inv_1",
@@ -102,5 +102,20 @@ describe("createCheckoutForToken", () => {
       status: "error",
       error: "Couldn't start the payment. Please try again in a moment.",
     });
+  });
+});
+
+describe("canPayOnline", () => {
+  const sent = { status: "SENT", totalCents: 5000 } as const;
+
+  it("is only true when a payment could succeed", () => {
+    mocks.stripeConfigured = true;
+    expect(canPayOnline(sent)).toBe(true);
+    expect(canPayOnline({ ...sent, status: "OVERDUE" })).toBe(true);
+    expect(canPayOnline({ ...sent, status: "PAID" })).toBe(false);
+    expect(canPayOnline({ ...sent, totalCents: 49 })).toBe(false);
+
+    mocks.stripeConfigured = false;
+    expect(canPayOnline(sent)).toBe(false);
   });
 });

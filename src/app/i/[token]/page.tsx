@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvoiceDocument } from "@/components/invoice-document";
 import { StatusBadge } from "@/components/status-badge";
+import { canPayOnline } from "@/lib/checkout";
 import { formatDate } from "@/lib/dates";
 import { getPublicInvoice } from "@/lib/invoices";
 import { formatCents } from "@/lib/money";
@@ -64,8 +65,20 @@ export default async function PublicInvoicePage({
           </p>
           <p className="text-2xl font-semibold tabular-nums">{total}</p>
           <div className="mt-3 flex flex-col items-end gap-2">
-            {invoice.status !== "PAID" && (
+            {canPayOnline(invoice) ? (
               <PayButton action={payInvoice.bind(null, token)} amount={total} />
+            ) : (
+              invoice.status !== "PAID" && (
+                <p className="max-w-xs text-sm text-zinc-600 dark:text-zinc-400">
+                  To pay, contact{" "}
+                  <a
+                    href={`mailto:${invoice.user.email}?subject=${encodeURIComponent(`Invoice ${invoice.number}`)}`}
+                    className="font-medium text-zinc-900 underline dark:text-zinc-100"
+                  >
+                    {sender}
+                  </a>
+                </p>
+              )
             )}
             <a
               href={`/i/${token}/pdf`}

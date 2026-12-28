@@ -9,6 +9,18 @@ export type CheckoutResult =
   | { status: "not_found" }
   | { status: "error"; error: string };
 
+// Whether to offer the client a Pay button at all.
+export function canPayOnline(invoice: {
+  status: InvoiceStatus;
+  totalCents: number;
+}): boolean {
+  return (
+    stripe !== null &&
+    invoice.status !== InvoiceStatus.PAID &&
+    invoice.totalCents >= MIN_PAYABLE_CENTS
+  );
+}
+
 // Starts a Stripe Checkout payment for the invoice behind a public token.
 // The amount always comes from the invoice stored on the server, never
 // from the browser (decisions.md #2).

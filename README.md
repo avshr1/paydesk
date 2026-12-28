@@ -138,7 +138,7 @@ Pay test invoices with card `4242 4242 4242 4242`, any future expiry date, and a
 | `DIRECT_URL`                            | Direct Postgres connection (used for migrations)                          |
 | `AUTH_SECRET`                           | Secret for signing Auth.js tokens                                         |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth credentials                                                  |
-| `STRIPE_SECRET_KEY`                     | Stripe API key (test mode only; live keys are rejected)                   |
+| `STRIPE_SECRET_KEY`                     | Stripe API key (test mode only). Card payments also need the next one     |
 | `STRIPE_WEBHOOK_SECRET`                 | Used to verify webhook signatures                                         |
 | `RESEND_API_KEY`                        | Sends transactional email                                                 |
 | `EMAIL_FROM`                            | Sender address for invoices                                               |
