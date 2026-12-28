@@ -29,7 +29,12 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
+  // KEY="" means "not set", so .env.example works before every key is filled
+  // in.
+  const filled = Object.fromEntries(
+    Object.entries(source).filter(([, value]) => value?.trim()),
+  );
+  const result = envSchema.safeParse(filled);
   if (!result.success) {
     const details = result.error.issues
       .map((issue) => `  ${issue.path.join(".")}: ${issue.message}`)

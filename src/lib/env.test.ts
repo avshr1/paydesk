@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parse } from "dotenv";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/lib/env";
 
@@ -31,6 +33,20 @@ describe("parseEnv", () => {
     });
 
     expect(env.APP_URL).toBe("https://my-domain.example");
+  });
+
+  it("treats a blank value as not set", () => {
+    const env = parseEnv({ ...valid, STRIPE_SECRET_KEY: "", APP_URL: " " });
+
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+    expect(env.APP_URL).toBe("http://localhost:3000");
+    expect(() => parseEnv({ DATABASE_URL: "" })).toThrow(/DATABASE_URL/);
+  });
+
+  it("accepts .env.example as it comes", () => {
+    const example = parse(readFileSync(".env.example"));
+
+    expect(() => parseEnv(example)).not.toThrow();
   });
 
   it("rejects a live Stripe key", () => {
