@@ -6,6 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { InvoiceDocument } from "@/components/invoice-document";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate, formatTimestamp } from "@/lib/dates";
+import { isEmailConfigured } from "@/lib/email";
 import { publicInvoiceUrl } from "@/lib/invoice-delivery";
 import { isEditable } from "@/lib/invoice-status";
 import { getInvoice } from "@/lib/invoices";
@@ -94,22 +95,26 @@ export default async function InvoicePage({
               </Link>
               <SendInvoiceForm
                 mode="mark"
+                isMain={!isEmailConfigured}
                 action={markSent.bind(null, invoice.id)}
                 clientEmail={invoice.client.email}
               />
-              <SendInvoiceForm
-                action={sendInvoice.bind(null, invoice.id)}
-                clientEmail={invoice.client.email}
-              />
+              {isEmailConfigured && (
+                <SendInvoiceForm
+                  action={sendInvoice.bind(null, invoice.id)}
+                  clientEmail={invoice.client.email}
+                />
+              )}
             </>
           )}
-          {(invoice.status === "SENT" || invoice.status === "OVERDUE") && (
-            <SendInvoiceForm
-              mode="resend"
-              action={resendInvoiceEmail.bind(null, invoice.id)}
-              clientEmail={invoice.client.email}
-            />
-          )}
+          {isEmailConfigured &&
+            (invoice.status === "SENT" || invoice.status === "OVERDUE") && (
+              <SendInvoiceForm
+                mode="resend"
+                action={resendInvoiceEmail.bind(null, invoice.id)}
+                clientEmail={invoice.client.email}
+              />
+            )}
           {(invoice.status === "SENT" || invoice.status === "OVERDUE") && (
             <form action={markPaid.bind(null, invoice.id)}>
               <ConfirmButton
@@ -143,6 +148,13 @@ export default async function InvoicePage({
           )}
         </div>
       </div>
+
+      {isEditable(invoice.status) && !isEmailConfigured && (
+        <p className="rounded-lg bg-zinc-100 px-4 py-3 text-sm dark:bg-zinc-900">
+          Paydesk can&apos;t send emails yet. When this invoice is ready, mark
+          it as sent and you&apos;ll get a link to share with your client.
+        </p>
+      )}
 
       <InvoiceDocument
         invoice={invoice}

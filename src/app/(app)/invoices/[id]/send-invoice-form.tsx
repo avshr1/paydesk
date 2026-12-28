@@ -14,18 +14,15 @@ const primary =
 const modes = {
   send: {
     label: "Send invoice",
-    className: primary,
     confirm: (email: string) =>
       `Email this invoice to ${email}? It can't be edited after it's sent.`,
   },
   resend: {
     label: "Resend email",
-    className: secondary,
     confirm: (email: string) => `Email this invoice to ${email} again?`,
   },
   mark: {
     label: "Mark as sent",
-    className: secondary,
     confirm: () =>
       "Mark this invoice as sent without emailing it? You'll get a link to share with your client. It can't be edited after this.",
   },
@@ -35,6 +32,7 @@ export function SendInvoiceForm({
   action,
   clientEmail,
   mode = "send",
+  isMain = mode === "send",
 }: {
   action: (
     state: SendInvoiceState,
@@ -42,15 +40,17 @@ export function SendInvoiceForm({
   ) => Promise<SendInvoiceState>;
   clientEmail: string;
   mode?: keyof typeof modes;
+  // Highlights the button as the main thing to do next.
+  isMain?: boolean;
 }) {
   const [state, formAction] = useActionState(action, {});
-  const { label, className, confirm } = modes[mode];
+  const { label, confirm } = modes[mode];
 
   return (
     <form action={formAction} className="flex flex-col items-end gap-2">
       <ConfirmButton
         confirmMessage={confirm(clientEmail)}
-        className={className}
+        className={isMain ? primary : secondary}
       >
         {label}
       </ConfirmButton>

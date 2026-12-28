@@ -44,13 +44,11 @@ test("mark an overdue invoice paid by hand, then undo it", async ({ page }) => {
   await page.goto(invoicePath);
   await expect(status).toHaveText("Overdue");
 
-  // Tests have no email key: resending says so and changes nothing.
+  // Tests have no email key, so there's no button that could only fail.
   if (!process.env.RESEND_API_KEY) {
-    await page.getByRole("button", { name: "Resend email" }).click();
-    await expect(page.getByRole("main").getByRole("alert")).toContainText(
-      "Email isn't set up yet",
-    );
-    await expect(status).toHaveText("Overdue");
+    await expect(
+      page.getByRole("button", { name: "Resend email" }),
+    ).toHaveCount(0);
   }
 
   // The client's page shows what they owe.

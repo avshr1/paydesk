@@ -72,20 +72,16 @@ test("sign up, add a client, create an invoice, and try to send it", async ({
     expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
   });
 
-  await test.step("sending reports that email isn't set up", async () => {
-    test.skip(
-      Boolean(process.env.RESEND_API_KEY),
-      "Email is configured; don't send real email from tests.",
-    );
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Send invoice" }).click();
-
-    // Scoped to <main>: Next.js adds its own role="alert" route announcer.
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-      "Email isn't set up yet. Add RESEND_API_KEY and EMAIL_FROM.",
-    );
-    // Still a draft, so it can be fixed and resent.
-    await expect(page.getByText("Draft", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Edit draft" })).toBeVisible();
+  await test.step("without email, sharing the link is the way to send", async () => {
+    test.skip(Boolean(process.env.RESEND_API_KEY), "Email is configured.");
+    await expect(
+      page.getByText("Paydesk can't send emails yet."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Send invoice" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Mark as sent" }),
+    ).toBeVisible();
   });
 });
